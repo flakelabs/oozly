@@ -127,3 +127,5 @@ export function bind(
     },
   };
 }
+
+export { circleLayer } from "./tiles.js";

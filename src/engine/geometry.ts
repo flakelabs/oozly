@@ -465,6 +465,8 @@ function twins(
   distance: number,
   tension: number,
   units: number,
+  left = 0,
+  right = 0,
 ) {
   const dx = bx - x,
     dy = by - y;
@@ -523,6 +525,30 @@ function twins(
       ar = num(mx + ux * ctrl),
       sl = num(mx - ux * slope),
       sr = num(mx + ux * slope);
+    // Two aligned pills meet on circular caps. Keep the four join cubics
+    // and extend only the far perimeter with straight sides and an end cap.
+    function cap(cx: number, length: number, side: number) {
+      if (!length) return outside;
+      const curve = arc + "0 1 ",
+        near = num(cx) + " ",
+        far = num(cx + side * length);
+      const a = num(y - side * r),
+        b = num(y + side * r);
+      return (
+        curve +
+        near +
+        a +
+        "H" +
+        far +
+        curve +
+        far +
+        " " +
+        b +
+        "H" +
+        num(cx) +
+        curve
+      );
+    }
     const lo = " " + num(my + ux * width),
       hi = " " + num(my - ux * width),
       hc = " " + num(my + ux * h) + " ",
@@ -549,7 +575,7 @@ function twins(
       hc +
       xl +
       lo +
-      outside +
+      cap(x, left, -1) +
       xl +
       hi +
       "C" +
@@ -568,7 +594,7 @@ function twins(
       hc2 +
       xr +
       hi +
-      outside +
+      cap(bx, right, 1) +
       xr +
       lo +
       "Z"
@@ -636,13 +662,15 @@ export function circlePair(
   };
 }
 export function connect(a: Box, b: Box, options?: Options) {
-  const r = a.width / 2,
+  const r = a.height / 2,
     distance = options?.distance ?? 42,
     tension = options?.tension ?? 0.6;
   if (
-    a.width === a.height &&
-    a.width === b.width &&
-    b.width === b.height &&
+    a.height === b.height &&
+    a.width >= a.height &&
+    b.width >= b.height &&
+    Number.isFinite(a.width) &&
+    Number.isFinite(b.width) &&
     a.radius >= r &&
     b.radius >= r &&
     r > 0 &&
@@ -656,7 +684,26 @@ export function connect(a: Box, b: Box, options?: Options) {
     Number.isFinite(tension) &&
     Number.isFinite(distance)
   ) {
-    return twins(a.x + r, a.y + r, b.x + r, b.y + r, r, distance, tension, 1);
+    if (a.width === a.height && b.width === b.height)
+      return twins(a.x + r, a.y + r, b.x + r, b.y + r, r, distance, tension, 1);
+    if (a.y === b.y) {
+      const [l, h] = a.x < b.x ? [a, b] : [b, a];
+      const gap = h.x - l.x - l.width;
+      if (gap >= distance) return rounded(a) + rounded(b);
+      if (gap > -r)
+        return twins(
+          l.x + l.width - r,
+          l.y + r,
+          h.x + r,
+          h.y + r,
+          r,
+          distance,
+          tension,
+          1,
+          l.width - l.height,
+          h.width - h.height,
+        );
+    }
   }
   return solve(a, b, options).path;
 }
