@@ -1,5 +1,5 @@
 {
-  "name": "@flakelabs/melt",
+  "name": "oozly",
   "version": "0.1.0",
   "description": "Continuous SVG outlines for pairs of rounded rectangles",
   "scripts": {

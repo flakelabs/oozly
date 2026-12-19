@@ -1,14 +1,14 @@
 ﻿import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MeltPath } from "@flakelabs/melt/react";
-import { connect, recoil, rounded } from "@flakelabs/melt";
+import { OozlyPath } from "oozly/react";
+import { connect, recoil, rounded } from "oozly";
 import test from "node:test";
 import assert from "node:assert/strict";
 const a = { x: 0, y: 0, width: 160, height: 50, radius: 25 };
 test("React uses the same outline and preserves SVG properties", () => {
   const b = { ...a, x: 180 };
   const markup = renderToStaticMarkup(
-    createElement(MeltPath, { first: a, second: b, stroke: "red" }),
+    createElement(OozlyPath, { first: a, second: b, stroke: "red" }),
   );
   assert(markup.includes(connect(a, b)));
   assert(markup.includes('stroke="red"'));

@@ -27,7 +27,7 @@ try {
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   assert.match(
     await $("#results").innerText(),
-    /Browser baseline.*fps[\s\S]*Melt.*JS [\d.]+ ms[\s\S]*SVG blur/,
+    /Browser baseline.*fps[\s\S]*Oozly.*JS [\d.]+ ms[\s\S]*SVG blur/,
   );
   await page.screenshot({ path: "coverage/phone-result.png" });
   await $("#batch").uncheck();

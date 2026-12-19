@@ -62,7 +62,7 @@ run.onclick = () => {
     start(true);
   }
   function start(analytical) {
-    const title = analytical ? "Melt" : "SVG blur";
+    const title = analytical ? "Oozly" : "SVG blur";
     const row = document.createElement("div");
     row.textContent = title + "…";
     results.append(row);
@@ -144,7 +144,7 @@ run.onclick = () => {
         const budget = document.createElement("div");
         budget.className = "budget";
         budget.textContent =
-          "Melt JS " +
+          "Oozly JS " +
           (avg(times) < 2 ? "under" : "at or above") +
           " 2 ms on average";
         results.append(budget);

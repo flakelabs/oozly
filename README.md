@@ -1,8 +1,8 @@
-# Melt · Flake Labs
+# Oozly · Flake Labs
 
-Melt connects two rounded rectangles with an SVG outline. Try the split bar in Hairline mode and drag the orange button around a corner. Inspect shows the control handles and the distance between the midpoints of the two bridges. That span is a visual guide. It can differ from the narrowest part of the neck.
+Oozly connects two rounded rectangles with an SVG outline. Try the split bar in Hairline mode and drag the orange button around a corner. Inspect shows the control handles and the distance between the midpoints of the two bridges. That span is a visual guide. It can differ from the narrowest part of the neck.
 
-Local research prototype. The package name is provisional. Distribution and licensing are undecided.
+Oozly is an experimental library. There is no npm release yet. Build from source to try it.
 
 ## Run the lab
 
@@ -25,7 +25,7 @@ path.setAttribute('d', connect(bar, button, { distance: 42, tension: 0.6 }))
 - Use `solve` to inspect the path, signed gap estimate, connection state and control points. A positive gap measures separation. Negative values indicate overlap and do not measure penetration depth. Radii clamp to half the shorter dimension.
 - Use `pair()` once per animated pair. Call the returned function with the same arguments as `solve`. It joins below 75% of the break distance and returns a one-frame `snapped` flag when it separates. The defaults are design choices. Higher tension broadens the join.
 - For movement, `step(state, target, seconds, spring)` updates a mutable object with `value` and `velocity`. It returns whether the spring is moving. A `scheduler(draw)` starts with `wake()` and keeps requesting frames while draw returns true. Call `stop()` on teardown.
-- In React, import `MeltPath` from `./dist/react/index.js` and place it inside an SVG. Supply `first`, `second`, optional `options` and ordinary SVG path props.
+- In React, import `OozlyPath` from `./dist/react/index.js` and place it inside an SVG. Supply `first`, `second`, optional `options` and ordinary SVG path props.
 - With existing HTML, import `bind` from `./dist/dom.js` and call `bind(path, firstElement, secondElement, { radii: [32, 32] })`. Use a borderless, unscaled SVG without a viewBox or intermediate transforms. It observes resize and scroll. Call `refresh()` after a position change or bracket a CSS animation with `track(true)` and `track(false)`. Call `destroy()` when removing the elements.
 
 ## Repeated circles
