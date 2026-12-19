@@ -219,9 +219,9 @@
       </div>
       <div id="results"></div>
       <p>
-        FPS counts browser callbacks. The p95 column shows the interval that 95%
-        of frames met or beat. JS measures average time spent calculating and
-        updating SVG per frame.
+        FPS counts browser callbacks. The p95 gap covers 95% of intervals. JS
+        includes geometry and SVG updates. Late shows the share of gaps longer
+        than 1.5 times the typical browser interval.
       </p>
     </dialog>
     <dialog id="fallback">

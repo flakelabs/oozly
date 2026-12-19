@@ -135,6 +135,7 @@ function measure(duration, warmup, draw, done) {
     }
     gaps.sort((a, b) => a - b);
     done({
+      gaps,
       fps: 1000 / avg(gaps),
       p95: gaps[Math.ceil(gaps.length * 0.95) - 1],
       js: avg(times),
@@ -149,13 +150,13 @@ run.onclick = () => {
   run.disabled = pairs.disabled = batch.disabled = true;
   status.textContent = "Measuring browser timing…";
   results.innerHTML =
-    "<table><thead><tr><th>Renderer</th><th>FPS</th><th>p95<small>ms</small></th><th>JS<small>ms</small></th></tr></thead><tbody>" +
+    "<table><thead><tr><th>Renderer</th><th>FPS</th><th>p95<small>ms</small></th><th>JS<small>ms</small></th><th>Late<small>%</small></th></tr></thead><tbody>" +
     modes
       .map(
         (title) =>
           '<tr><th scope="row">' +
           title +
-          "</th><td>–</td><td>–</td><td>–</td></tr>",
+          "</th><td>–</td><td>–</td><td>–</td><td>–</td></tr>",
       )
       .join("") +
     "</tbody></table>";
@@ -166,7 +167,8 @@ run.onclick = () => {
     1000,
     0,
     () => {},
-    ({ fps }) => {
+    ({ fps, gaps }) => {
+      const late = 1.5 * gaps[Math.floor(gaps.length / 2)];
       const base = "Browser baseline " + fps.toFixed(1) + " fps";
       function next() {
         const mode = order.shift();
@@ -190,7 +192,11 @@ run.onclick = () => {
             r.cells[0].replaceChildren(button);
           });
           show(0);
-          status.textContent = base + ". Select a row to compare shapes.";
+          status.textContent =
+            base +
+            ". Late gaps exceed " +
+            late.toFixed(1) +
+            " ms. Select a renderer to compare shapes.";
 
           run.textContent = "Run again";
           return;
@@ -203,6 +209,10 @@ run.onclick = () => {
           cells[1].textContent = stats.fps.toFixed(1);
           cells[2].textContent = stats.p95.toFixed(1);
           cells[3].textContent = stats.js.toFixed(2);
+          const delays = stats.gaps.filter((gap) => gap > late).length;
+          cells[4].textContent = ((100 * delays) / stats.gaps.length).toFixed(
+            1,
+          );
           next();
         });
       }

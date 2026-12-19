@@ -34,12 +34,19 @@ try {
     "Shared blur",
     "Per-pair blur",
   ]);
+  assert.equal(await $("#results td").count(), 12);
+  assert.match(await $("#progress").innerText(), /Late gaps exceed [0-9.]+ ms/);
   for (const value of await $("#results td").allTextContents())
     assert(Number.isFinite(Number(value)));
   assert(
     await $("#benchmark").evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
   await page.screenshot({ path: "coverage/phone-result.png" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert(
+    await $("#benchmark").evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await page.setViewportSize({ width: 360, height: 780 });
   const names = $("#results tbody button");
   await names.nth(1).tap();
   assert.equal(await $("#stress [filter]").count(), 1);
@@ -68,6 +75,35 @@ try {
   await $("#benchmark form button").tap();
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   assert.equal(await $("#stress path").count(), 0);
+  // Feed the meter known callback gaps. The second completed run starts
+  // with shared blur. Exactly 1.5 times the baseline should not count as late.
+  const percentages = await page.evaluate(() => {
+    const original = window.requestAnimationFrame;
+    let next;
+    window.requestAnimationFrame = (fn) => {
+      next = fn;
+      return 1;
+    };
+    try {
+      document.querySelector("#bench").click();
+      document.querySelector("#run").click();
+      let t = 0;
+      for (let i = 0; next && i < 1000; i++) {
+        const callback = next;
+        next = undefined;
+        const mode = document.querySelector("tr.running th")?.textContent;
+        t += mode === "Shared blur" ? 24 : mode === "Per-pair blur" ? 32 : 16;
+        callback(t);
+      }
+      return Array.from(
+        document.querySelectorAll("#results tr td:last-child"),
+        (td) => td.textContent,
+      );
+    } finally {
+      window.requestAnimationFrame = original;
+    }
+  });
+  assert.deepEqual(percentages, ["0.0", "0.0", "100.0"]);
   assert.deepEqual(errors, []);
   console.log(
     "Wi-Fi benchmark link, grouping, results and cancellation passed",

@@ -21,7 +21,7 @@ The lab measures browser animation callbacks for one second with an empty stage.
 
 The grid uses pairs of radius-10 circles in an 800 by 400 SVG coordinate system. Oozly uses `circlePair` with a break distance of 10. Grouping combines all pairs into a single path update. Both blur runs use the same circles, a Gaussian blur with standard deviation 4 and an alpha multiplier of 20 with offset −8. One applies the filter across the grid, the other to each pair. The silhouettes and separation points differ.
 
-FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. JS measures mean time inside the update function, including SVG attribute writes. It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
+FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. The lab also reports the percentage of gaps longer than 1.5 times the middle baseline interval (the upper middle for even counts). This is a diagnostic threshold chosen for the lab. It cannot count physical frames dropped by a display. JS measures mean time inside the update function, including SVG attribute writes. It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
 
 ### Three renderers, 20 December 2026
 
