@@ -1,4 +1,5 @@
-﻿import { chromium } from "playwright";
+import { frameStats } from "../lab/timing.js";
+import { chromium } from "playwright";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildSync } from "esbuild";
@@ -138,8 +139,7 @@ try {
           draw(0);
           const avg = (xs) => xs.reduce((a, b) => a + b) / xs.length;
           return {
-            fps: 1000 / avg(dt),
-            p95: dt.sort((a, b) => a - b)[Math.ceil(dt.length * 0.95) - 1],
+            dt,
             late: dt.filter((x) => x > 25).length,
             n: dt.length,
             js: avg(times),
@@ -147,7 +147,8 @@ try {
         },
         { name, html, side },
       );
-      (results[name] ??= []).push(data);
+      const { dt, ...metrics } = data;
+      (results[name] ??= []).push({ ...metrics, ...frameStats(dt) });
       if (!j && rounds > 1)
         await page.screenshot({
           path: "coverage/" + name + "space.png",
@@ -156,11 +157,24 @@ try {
     }
     entries.push(entries.shift());
   }
+  console.log(
+    "Avg FPS, min FPS, 1% low FPS, max FPS, worst ms, p95 ms, JS ms, slow count, intervals",
+  );
   for (const [name, runs] of Object.entries(results)) {
     console.log(
       name,
       runs.map((x) =>
-        [x.fps, x.p95, x.js, x.late, x.n].map((v) => +v.toFixed(3)),
+        [
+          x.fps,
+          x.minFps,
+          x.lowFps,
+          x.maxFps,
+          x.worstMs,
+          x.p95,
+          x.js,
+          x.late,
+          x.n,
+        ].map((v) => (v == null ? null : +v.toFixed(3))),
       ),
     );
     const median = (key) =>
@@ -169,7 +183,17 @@ try {
         .sort((a, b) => a - b)
         .slice(Math.floor((rounds - 1) / 2), Math.floor(rounds / 2) + 1)
         .reduce((a, b) => a + b) / (rounds % 2 ? 1 : 2);
-    console.log("Medians", median("fps"), median("p95"), median("js"));
+    console.log(
+      "Medians",
+      Object.fromEntries(
+        ["fps", "minFps", "lowFps", "maxFps", "worstMs", "p95", "js"].map(
+          (key) => [
+            key,
+            runs.some((row) => row[key] == null) ? null : median(key),
+          ],
+        ),
+      ),
+    );
   }
 } finally {
   await b.close();

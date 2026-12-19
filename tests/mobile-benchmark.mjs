@@ -1,4 +1,5 @@
-﻿import { chromium } from "playwright";
+import { checkFps } from "./check-fps.mjs";
+import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -43,6 +44,7 @@ try {
   assert(
     await $("#benchmark").evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
+  await checkFps(page);
   await page.screenshot({ path: "coverage/phone-result.png" });
   await page.setViewportSize({ width: 320, height: 640 });
   assert(
@@ -94,47 +96,58 @@ try {
   assert.equal(await $("#stress path").count(), 0);
   // A 90 Hz baseline followed by 60 Hz callbacks must not label smooth
   // intervals slow. Probe the exact 25 ms boundary and sparse runs too.
-  const { percentages, sparse, warning } = await page.evaluate(() => {
-    const original = window.requestAnimationFrame;
-    let queue = [];
-    window.requestAnimationFrame = (fn) => {
-      queue.push(fn);
-      return 1;
-    };
-    try {
-      document.querySelector("#bench").click();
-      function replay(durations) {
-        document.querySelector("#run").click();
-        let t = 0;
-        for (let i = 0; queue.length && i < 1500; i++) {
-          const current = queue;
-          queue = [];
-          const mode = document.querySelector("tr.running th")?.textContent;
-          // Integer baseline approximates 90 Hz. Use integral timestamps at
-          // the exact boundary to avoid floating point rounding artifacts.
-          t += mode ? (durations[mode] ?? 17) : 11;
-          for (const callback of current) callback(t);
-        }
-        return Array.from(
-          document.querySelectorAll("#results tbody tr"),
-          (row) =>
-            Array.from(row.querySelectorAll("td"), (td) => td.textContent),
-        );
-      }
-      const percentages = replay({
-        "Shared blur": 25,
-        "Per-pair blur": 26,
-      }).map((row) => row[3]);
-      const sparse = replay({ "Shared blur": 500, "Per-pair blur": 1000 });
-      return {
-        percentages,
-        sparse,
-        warning: document.querySelector("#progress").textContent,
+  const { percentages, sparse, warning, range, sparseRange } =
+    await page.evaluate(() => {
+      const original = window.requestAnimationFrame;
+      let queue = [];
+      window.requestAnimationFrame = (fn) => {
+        queue.push(fn);
+        return 1;
       };
-    } finally {
-      window.requestAnimationFrame = original;
-    }
-  });
+      try {
+        document.querySelector("#bench").click();
+        function replay(durations) {
+          document.querySelector("#run").click();
+          let t = 0;
+          for (let i = 0; queue.length && i < 1500; i++) {
+            const current = queue;
+            queue = [];
+            const mode = document.querySelector("tr.running th")?.textContent;
+            // Integer baseline approximates 90 Hz. Use integral timestamps at
+            // the exact boundary to avoid floating point rounding artifacts.
+            t += mode ? (durations[mode] ?? 17) : 11;
+            for (const callback of current) callback(t);
+          }
+          return Array.from(
+            document.querySelectorAll("#results tbody tr"),
+            (row) =>
+              Array.from(row.querySelectorAll("td"), (td) => td.textContent),
+          );
+        }
+        const percentages = replay({
+          "Shared blur": 25,
+          "Per-pair blur": 26,
+        }).map((row) => row[3]);
+        const readRange = () =>
+          Array.from(document.querySelectorAll("#stutters tbody tr"), (row) =>
+            Array.from(row.querySelectorAll("td"), (td) => td.textContent),
+          );
+        const range = readRange();
+        const sparse = replay({ "Shared blur": 500, "Per-pair blur": 1000 });
+        return {
+          percentages,
+          range,
+          sparseRange: readRange(),
+          sparse,
+          warning: document.querySelector("#progress").textContent,
+        };
+      } finally {
+        window.requestAnimationFrame = original;
+      }
+    });
+  assert.deepEqual(range[2], ["40.0", "40.0", "40.0", "25.0"]);
+  assert.deepEqual(sparseRange[2], ["2.0", "2.0", "2.0", "500.0"]);
+  assert.deepEqual(sparseRange[3], ["–", "–", "–", "–"]);
   assert.deepEqual(percentages, ["0.0", "0.0", "0.0", "100.0", "0.0"]);
   assert.equal(sparse[0][1], "17.0");
   assert.equal(sparse[2][0], "2.0");

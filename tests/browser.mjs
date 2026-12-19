@@ -1,4 +1,5 @@
-﻿import { chromium, webkit } from "playwright";
+import { frameStats } from "../lab/timing.js";
+import { chromium, webkit } from "playwright";
 import { strict as assert } from "node:assert";
 const url = new URL("../public/index.html", import.meta.url).href;
 for (const engine of [chromium, webkit]) {
@@ -75,6 +76,7 @@ for (const engine of [chromium, webkit]) {
       p95(timings.map((a) => a[1])),
       "p95 interval",
       p95(intervals),
+      frameStats(intervals),
       "over 25ms",
       intervals.filter((x) => x > 25).length,
     );

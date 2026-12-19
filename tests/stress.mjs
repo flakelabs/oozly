@@ -9,7 +9,7 @@ for (const engine of [chromium, webkit]) {
     });
     await page.goto(new URL("../public/index.html", import.meta.url).href);
     await page.click("#bench");
-    const result = page.locator("#results");
+    const result = page.locator("#readings");
     for (const pairs of ["10", "100"]) {
       await page.selectOption("#pairs", pairs);
       await page.click("#run");

@@ -1,4 +1,5 @@
-﻿import { chromium, webkit } from "playwright";
+import { frameStats } from "../lab/timing.js";
+import { chromium, webkit } from "playwright";
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -143,13 +144,14 @@ for (const engine of [chromium, webkit]) {
             ? {
                 meanMs: js.reduce((a, b) => a + b) / js.length,
                 p95Ms: p95(js),
-                intervalP95: p95(dt),
+                dt,
                 over25: dt.filter((x) => x > 25).length,
               }
             : {}),
         };
       }, Boolean(before));
-      const { final, ...stats } = result;
+      const { final, dt, ...stats } = result;
+      if (dt) Object.assign(stats, frameStats(dt));
       console.log(engine.name(), rev, stats);
       if (rev === "working") {
         assert.equal(stats.callbacks, 1);

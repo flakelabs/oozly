@@ -55,6 +55,8 @@ In the [playground](http://127.0.0.1:5174/), choose **Hairline** and drag the or
 
 Try the menu, switches and dock in [Interactions](http://127.0.0.1:5174/#interactions). Slow motion affects this grid only. Open [Frame timing](http://127.0.0.1:5174/#benchmark) to compare Oozly, Liquid Gooey, gooey-react, a shared blur and one blur per pair. Select a renderer after the run to compare the same frame.
 
+For stutters, check **1% low** and **Worst** together. The first summarizes the slowest 1% of callback gaps in FPS. The second shows the longest pause in milliseconds. **Min** and **Max** are single-interval rates. [How the benchmark calculates FPS](NOTES.md#timing-method).
+
 In the [mixer](http://127.0.0.1:5174/#mixer), press play or drag a fader. The simulation is silent. **Run all** replays the same automated mix with each renderer. It measures animation callbacks and JavaScript update time. It doesn’t measure touch latency.
 
 Open the [project inbox](http://127.0.0.1:5174/#app) to try the effects in a working React app. Search 800 simulated issues, reply in a thread, swipe an issue to Done or tap avatars to select several. All changes stay in the demo. **Run app** replays the same nine seconds of activity with Oozly DOM, Liquid Gooey and the plain controls. Use **Plain** to see what the app costs by itself. The optional comparison adds gooey-react and a local SVG blur. [Workload and limits](NOTES.md#project-inbox-benchmark).

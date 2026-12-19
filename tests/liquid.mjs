@@ -1,4 +1,5 @@
-﻿import { chromium, webkit } from "playwright";
+import { checkFps } from "./check-fps.mjs";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 const url =
   process.argv[2] || new URL("../public/index.html", import.meta.url).href;
@@ -66,6 +67,7 @@ for (const engine of [chromium, webkit]) {
         await page.waitForFunction(
           () => !document.querySelector("#run").disabled,
         );
+        await checkFps(page);
         const values = await $("#results tbody td").allTextContents();
         assert.equal(values.length, 8);
         assert(+values[2] > 0 && +values[6] > 0);

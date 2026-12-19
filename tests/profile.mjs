@@ -1,4 +1,5 @@
-﻿import { webkit, chromium } from "playwright";
+import { frameStats } from "../lab/timing.js";
+import { webkit, chromium } from "playwright";
 const browser = await (process.argv.includes("--chrome")
   ? chromium.launch({ channel: "chrome" })
   : webkit.launch());
@@ -31,6 +32,7 @@ try {
     console.log(
       css || "baseline",
       a.length,
+      frameStats(gaps),
       gaps[Math.floor(gaps.length * 0.95)],
       gaps.filter((v) => v > 25).length,
     );

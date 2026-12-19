@@ -1,4 +1,5 @@
-﻿import {
+import { frameStats } from "./timing.js";
+import {
   gridScene,
   mixerScene,
   lockMixer,
@@ -21,6 +22,8 @@ const $ = (s) => document.querySelector(s),
   more = $("#more-filters"),
   inbox = $("#inbox"),
   results = $("#results"),
+  stutters = $("#stutters"),
+  fpsNote = $("#fps-note"),
   status = $("#progress");
 let frame,
   offset = 0,
@@ -111,6 +114,8 @@ function reset() {
           ? "Compare"
           : "Run all";
   results.replaceChildren();
+  stutters.replaceChildren();
+  fpsNote.replaceChildren();
   const seconds = 1 + ids.length * (app ? 9 : mixing ? 4 : 3);
   status.textContent = loading
     ? "Loading Liquid Gooey…"
@@ -236,7 +241,7 @@ function measure(duration, warmup, setup, done, extra) {
     const elapsed = t - first;
     // Measure one completed interval, including observer work between draws.
     const cost = extra?.() ?? 0;
-    if (last !== undefined && elapsed > warmup) {
+    if (last !== undefined && t > last && elapsed > warmup) {
       times.push(drawCost + cost);
       gaps.push(t - last);
     }
@@ -249,18 +254,36 @@ function measure(duration, warmup, setup, done, extra) {
       return;
     }
 
-    gaps.sort((a, b) => a - b);
     done({
-      gaps,
-      fps: 1000 / avg(gaps),
-      // With fewer than 20 samples, nearest-rank p95 is just the maximum.
-      p95: gaps.length >= 20 ? gaps[Math.ceil(gaps.length * 0.95) - 1] : null,
-      js: avg(times),
+      ...frameStats(gaps),
+      count: gaps.length,
+      slow: gaps.filter((gap) => gap > slowGapMs).length,
+      js: times.length ? avg(times) : null,
     });
   }
   // Schedule the driver before the library observer so it sees this frame’s targets.
   frame = requestAnimationFrame(tick);
   const draw = setup();
+}
+function makeTable(container, ids, label, headings) {
+  container.innerHTML =
+    '<table aria-label="' +
+    label +
+    '"><thead><tr>' +
+    headings.map((h) => '<th scope="col">' + h + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    ids
+      .map(
+        (id) =>
+          '<tr><th scope="row">' +
+          title(id) +
+          "</th>" +
+          "<td>–</td>".repeat(headings.length - 1) +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table>";
+  return container.querySelectorAll("tbody tr");
 }
 run.onclick = () => {
   if (!window.OozlyLiquidLab) {
@@ -274,27 +297,30 @@ run.onclick = () => {
   lock(true);
   if (app) inbox.scrollIntoView({ block: "start" });
   status.textContent = "Measuring browser timing…";
-  results.innerHTML =
-    "<table><thead><tr><th>Renderer</th><th>FPS</th><th>p95<small>ms</small></th><th>JS<small>ms</small></th><th>Slow<small>%</small></th></tr></thead><tbody>" +
-    ids
-      .map((id) => title(id))
-      .map(
-        (title) =>
-          '<tr><th scope="row">' +
-          title +
-          "</th><td>–</td><td>–</td><td>–</td><td>–</td></tr>",
-      )
-      .join("") +
-    "</tbody></table>";
-  const rows = results.querySelectorAll("tbody tr");
+  const rows = makeTable(results, ids, "Average callback rate and timing", [
+    "Renderer",
+    "Avg<small>FPS</small>",
+    "p95<small>ms</small>",
+    "JS<small>ms</small>",
+    "Slow<small>%</small>",
+  ]);
+  const ranges = makeTable(stutters, ids, "Callback FPS and longest gap", [
+    "FPS",
+    "Min",
+    "1% low",
+    "Max",
+    "Worst<small>ms</small>",
+  ]);
+  const samples = [];
+  fpsNote.replaceChildren();
   const order = ids.map((_, i) => ids[(offset + i) % ids.length]);
 
   measure(
     1000,
     0,
     () => () => {},
-    ({ fps, gaps }) => {
-      if (gaps.length < 5) {
+    ({ fps, count }) => {
+      if (count < 5) {
         stop();
         reset();
         status.textContent =
@@ -305,7 +331,9 @@ run.onclick = () => {
       const base = "Browser baseline " + fps.toFixed(1) + " fps";
       function next() {
         const mode = order.shift();
-        const row = rows[ids.indexOf(mode)];
+        const index = ids.indexOf(mode);
+        const row = rows[index];
+        const range = ranges[index];
         if (mode === undefined) {
           stop();
           offset++;
@@ -335,11 +363,24 @@ run.onclick = () => {
                 : "Select a renderer to compare shapes.");
 
           run.textContent = "Run again";
-          results.scrollIntoView({ block: "nearest" });
+          if (samples.length) {
+            const lo = Math.min(...samples),
+              hi = Math.max(...samples);
+            const n = lo === hi ? String(lo) : lo + "–" + hi;
+            fpsNote.textContent =
+              "1% low uses the slowest 1% of intervals (" +
+              n +
+              (hi === 1 ? " gap" : " gaps") +
+              " per renderer). " +
+              (lo === 1 ? "With one gap it equals Min. " : "") +
+              "Worst is the longest gap between callbacks.";
+          }
+          $("#readings").scrollIntoView({ block: "nearest" });
           return;
         }
         status.textContent = base + " · " + title(mode) + "…";
         row.classList.add("running");
+        range.classList.add("running");
         if (app)
           $("#app-run span").textContent =
             ids.length -
@@ -355,7 +396,8 @@ run.onclick = () => {
           () => makeRenderer(mode, n, grouped),
           (stats) => {
             row.classList.remove("running");
-            const count = stats.gaps.length;
+            range.classList.remove("running");
+            const count = stats.count;
             if (count < 20) {
               const reason =
                 count < 5 ? "too few for results" : "too few for p95";
@@ -373,8 +415,12 @@ run.onclick = () => {
               cells[1].textContent = stats.fps.toFixed(1);
               cells[2].textContent = stats.p95?.toFixed(1) ?? "–";
               cells[3].textContent = stats.js.toFixed(2);
-              const slow = stats.gaps.filter((gap) => gap > slowGapMs).length;
-              cells[4].textContent = ((100 * slow) / count).toFixed(1);
+              cells[4].textContent = ((100 * stats.slow) / count).toFixed(1);
+              range.cells[1].textContent = stats.minFps.toFixed(1);
+              range.cells[2].textContent = stats.lowFps.toFixed(1);
+              range.cells[3].textContent = stats.maxFps.toFixed(1);
+              range.cells[4].textContent = stats.worstMs.toFixed(1);
+              samples.push(stats.lowCount);
             }
             next();
           },

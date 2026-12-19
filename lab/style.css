@@ -538,7 +538,7 @@ textarea {
 textarea {
   height: 200px;
 }
-#results {
+#readings {
   font: 13px/1.8 Mono;
 }
 [hidden] {
@@ -977,34 +977,34 @@ kbd {
   font-size: 13px;
   min-height: 2.7em;
 }
-#results table {
+#readings table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-#results th,
-#results td {
+#readings th,
+#readings td {
   padding: 6px 2px;
   text-align: right;
   border-top: 1px solid var(--line);
 }
-#results th {
+#readings th {
   font:
     500 14px Geist,
     sans-serif;
 }
-#results th:first-child {
+#readings th:first-child {
   text-align: left;
 }
-#results thead th,
-#results small {
+#readings thead th,
+#readings small {
   color: var(--muted);
 }
-#results small {
+#readings small {
   margin-left: 4px;
   font-weight: 400;
 }
-#results .running th {
+#readings .running th {
   color: var(--signal);
 }
 #benchmark {
@@ -1016,10 +1016,10 @@ kbd {
   opacity: 0.65;
 }
 @media (max-width: 380px) {
-  #results th {
+  #readings th {
     font-size: 12px;
   }
-  #results small {
+  #readings small {
     display: block;
   }
   #benchmark #run {
@@ -1034,26 +1034,26 @@ kbd {
     font-size: 13px;
     margin: 10px 0;
   }
-  #results {
+  #readings {
     font-size: 12px;
     line-height: 1.6;
   }
 }
-#results tbody button {
+#readings tbody button {
   font: inherit;
   color: inherit;
   padding: 0 5px;
   min-height: 30px;
   border-radius: 4px;
 }
-#results tbody button[aria-pressed="true"] {
+#readings tbody button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
 }
-#results tbody button:hover {
+#readings tbody button:hover {
   text-decoration: underline;
 }
-#results tbody th {
+#readings tbody th {
   padding-block: 1px;
 }
 
@@ -1260,7 +1260,7 @@ kbd {
   pointer-events: none;
 }
 @media (max-width: 400px) {
-  #results tbody button {
+  #readings tbody button {
     padding-inline: 2px;
   }
   #preview-mode {
@@ -1785,5 +1785,43 @@ kbd {
   }
   .iq-meta {
     gap: 4px;
+  }
+}
+
+#stutters:not(:empty) {
+  margin-top: 14px;
+}
+#stutters tbody th {
+  padding-block: 5px;
+}
+#stutters td:nth-child(3) {
+  font-weight: 600;
+  color: var(--signal);
+}
+#readings small {
+  display: block;
+  margin: 0;
+  line-height: 1.1;
+}
+#fps-note:not(:empty) {
+  margin-top: 8px;
+  color: var(--muted);
+  font:
+    13px/1.45 Geist,
+    sans-serif;
+}
+#readings th:first-child {
+  width: 32%;
+}
+#readings th:not(:first-child) {
+  width: 17%;
+}
+@media (max-width: 380px) {
+  #readings tbody button {
+    white-space: normal;
+    text-align: left;
+  }
+  #readings td {
+    padding-inline: 1px;
   }
 }

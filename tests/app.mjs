@@ -1,4 +1,5 @@
-﻿import { chromium, webkit } from "playwright";
+import { checkFps } from "./check-fps.mjs";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { seed } from "../lab/catalog.js";
 assert.equal(new Set(seed().map((row) => row.code)).size, 800);
@@ -167,7 +168,8 @@ for (const engine of [chromium, webkit]) {
           Number.isFinite(Number(n)),
         ),
       );
-      console.log(await $("#results").innerText());
+      await checkFps(page);
+      console.log(await $("#readings").innerText());
       await page.screenshot({ path: "coverage/app-results.png" });
       await $("#results button").nth(2).tap();
       assert.equal(await $("#workspace filter").count(), 0);

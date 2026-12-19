@@ -1,4 +1,5 @@
-﻿import { chromium, webkit } from "playwright";
+import { checkFps } from "./check-fps.mjs";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch(
@@ -75,7 +76,8 @@ for (const engine of [chromium, webkit]) {
         path: "coverage/mix-results.png",
         fullPage: true,
       });
-      console.log(await $("#results").innerText());
+      await checkFps(page);
+      console.log(await $("#readings").innerText());
     }
     await $("#workloads button").first().tap();
     assert.equal(await $("#mixer").isVisible(), false);
