@@ -65,5 +65,12 @@ await build({
   globalName: "OozlyLiquidLab",
   define: { "process.env.NODE_ENV": '"production"' },
   outfile: "public/liquid.js",
-  banner: { js: "/*!\n" + licenses.join("\n") + "*/" },
+  banner: {
+    js:
+      "/*!\n" +
+      licenses.join("\n") +
+      "\ngooey-react 1.1.0\n" +
+      (await readFile("vendor/gooey-react/LICENSE", "utf8")) +
+      "*/",
+  },
 });

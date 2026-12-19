@@ -128,3 +128,5 @@ export function mount(host, count, cols, oozly) {
     },
   };
 }
+
+export { mountApp } from "./app.jsx";

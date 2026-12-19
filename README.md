@@ -57,6 +57,8 @@ Try the menu, switches and dock in [Interactions](http://127.0.0.1:5174/#interac
 
 In the [mixer](http://127.0.0.1:5174/#mixer), press play or drag a fader. The simulation is silent. **Run all** replays the same automated mix with each renderer. It measures animation callbacks and JavaScript update time. It doesn’t measure touch latency.
 
+Open the [project inbox](http://127.0.0.1:5174/#app) to try the effects in a working React app. Search 800 simulated issues, reply in a thread, swipe an issue to Done or tap avatars to select several. All changes stay in the demo. **Run app** replays the same nine seconds of activity with Oozly DOM, Liquid Gooey and the plain controls. Use **Plain** to see what the app costs by itself. The optional comparison adds gooey-react and a local SVG blur. [Workload and limits](NOTES.md#project-inbox-benchmark).
+
 The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
 
 For a trusted local network, pass this computer's LAN IPv4 address to `node serve.mjs`. The server listens on loopback and that interface, limits requests to the local subnet and serves only the built assets. Anyone on that subnet can see the demo. Stop it with Ctrl+C when running in a terminal.
@@ -141,4 +143,4 @@ See [research and measurement notes](NOTES.md).
 
 ## License
 
-[MIT](LICENSE). The optional benchmark bundle includes [Liquid Gooey 0.2.2](https://www.npmjs.com/package/liquid-gooey/v/0.2.2), React, React DOM and Scheduler under the MIT license. The lab renders the default filter from [gooey-react 1.1.0](vendor/gooey-react/LICENSE) at build time. The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.
+[MIT](LICENSE). The optional benchmark bundle includes [Liquid Gooey 0.2.2](https://www.npmjs.com/package/liquid-gooey/v/0.2.2), React, React DOM and Scheduler under the MIT license. Grid and Interface use the default filter from [gooey-react 1.1.0](vendor/gooey-react/LICENSE) rendered at build time. App uses its React component with the weak preset. The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.

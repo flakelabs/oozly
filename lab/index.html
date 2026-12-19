@@ -197,7 +197,8 @@
       <h2 id="benchmark-title">Frame timing</h2>
       <div class="seg" id="workloads" role="group" aria-label="Benchmark scene">
         <button aria-pressed="true">Grid</button
-        ><button aria-pressed="false">Interface</button>
+        ><button aria-pressed="false">Interface</button
+        ><button aria-pressed="false">App</button>
       </div>
       <div id="bench-controls">
         <label id="load"
@@ -224,6 +225,21 @@
       <label class="batch" hidden
         ><input type="checkbox" id="tracked" />Track HTML for both</label
       >
+      <label class="batch" hidden
+        ><input type="checkbox" id="more-filters" />Include gooey-react and
+        local blur</label
+      >
+      <section id="inbox" hidden aria-label="Project inbox simulation">
+        <div id="app-run" hidden>
+          <span></span><button id="cancel-app">Stop</button>
+        </div>
+        <div id="workspace"></div>
+        <p>
+          Simulated inbox · Swipe left to finish an issue or tap avatars to
+          select several. Replies stay on this page. Plain runs without the
+          effect.
+        </p>
+      </section>
       <div id="grid-scene"></div>
       <section id="mixer" hidden aria-label="Simulated loop mixer">
         <div class="tape">
@@ -252,6 +268,11 @@
       <div id="progress" role="status"></div>
 
       <div id="results"></div>
+      <p id="app-help" hidden>
+        JS includes React updates and the effect’s animation callbacks. Slow
+        counts gaps over 25 ms. FPS counts browser callbacks. Downloads and
+        touch latency are outside this test.
+      </p>
       <p id="timing-help">
         Liquid Gooey 0.2.2 tracks HTML. Oozly uses coordinates unless you select
         HTML tracking. JS includes both renderers’ frame callbacks. FPS counts

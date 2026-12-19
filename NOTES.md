@@ -17,7 +17,7 @@ The supplied interaction screenshot informed the two-column layout, split contro
 
 ## Timing method
 
-The lab samples browser callbacks for one second before animation. It then runs each renderer for three seconds in Grid or four in Interface, excluding the first 400 ms of each run. The order rotates after completed tests. All effects use the same time-dependent targets. Slower renderers sample fewer positions.
+The lab samples browser callbacks for one second before animation. It then runs each renderer for three seconds in Grid, four in Interface or nine in App, excluding the first 400 ms of each run. The order rotates after completed tests. All effects use the same time-dependent targets. Slower renderers sample fewer positions.
 
 The grid uses radius-10 circles and a break distance of 10 SVG units. The original 100-pair grid used a single path. The current grid can group nearby pairs in 800 × 400 tiles. Direct Oozly, gooey-react and the two custom blur renderers use a 2.4× logical grid scaled to the preview so the 12 px gooey-react filter has enough coverage. Earlier measurements predate this change. Both custom blur runs use standard deviation 4, an alpha multiplier of 20 and offset −8. The mixer switches to 48 px rounded controls with standard deviation 9.6 for those two runs. The gooey-react wrapper uses its own defaults in both scenes. The exact silhouettes and separation points differ.
 
@@ -101,6 +101,30 @@ Run `node tests/competitors.mjs 30 1 4` for a 30 × 30 grid at device scale 1 ov
 On 20 December 2026 headless Windows Chrome 159 rendered 900 pairs at 4800 × 2400. Median callbacks per second across four rotated runs were 59.8 for Oozly grouped in 36 tiles, 51.0 for one Oozly path, 59.6 for gooey-react and 42.6 for the Codrops filter. The tiled version used more JS than one path (6.17 vs 4.82 ms). Its first run fell to 39.5 callbacks per second with 54 intervals over 25 ms. The following three runs had one such interval in total. gooey-react had five across all four runs. At 400 pairs the medians were all close to 60.
 
 These measurements support offering tiles for large surfaces. They do not show a reliable advantage over gooey-react or predict how a small interface will perform on a phone.
+
+## Project inbox benchmark
+
+Open [App](http://127.0.0.1:5174/#app). Tap an issue to open the discussion. Swipe left to complete it or tap avatars to select issues and use the floating toolbar. **Run app** resets the inbox and repeats a nine-second sequence with each renderer. The default comparison takes about 28 seconds including the initial browser sample. The two optional filters bring that to 46 seconds. Stop cancels the replay. Changing the renderer or starting a run resets manual changes.
+
+### What the app does
+
+The [inbox](lab/app.jsx) uses production React. The [fixture](lab/catalog.js) builds 800 synthetic issues from repeated topics across five projects, with comments and illustrated avatars. The first page renders up to 64 rows. Searching, priority sorting and bulk updates run on the underlying collection. Opening an issue keeps the list mounted behind the thread. All replies and assignments stay in memory.
+
+The driver switches to Mine, sorts by priority, scrolls, searches for “search”, opens a matching issue, changes its assignment and posts a local reply. It returns to the list, swipes an issue to Done, undoes the change and completes three selected issues together. The replay uses the same state changes as the live controls. It schedules actions by elapsed time, so slower browsers may combine updates in one frame. The baseline load comes from processing the data, React updates, DOM layout, scrolling and rendering.
+
+### What to compare
+
+**Plain** keeps the React updates, shapes, conversations and list. It paints two ordinary rounded HTML elements in each control. Compare it with the other rows to see how much of the frame budget the app already uses. Each group has its own pair of shapes behind the labels and hit targets. Look at the search and sort controls, the view indicator, the action dock, the swipe action, the thread controls and the reply field.
+
+- **Oozly DOM** binds one SVG path to each pair. **Liquid Gooey** observes the same targets in a local group, with blur set to one sixth of the control height.
+- The optional **gooey-react** run uses its [weak preset](vendor/gooey-react/index.cjs) with an 8 px blur to retain smaller controls. **Local blur** applies a custom SVG filter per control with the same blur radius as Liquid Gooey and an alpha multiplier of 20 with offset −8. The shapes and separation points can differ.
+- The [browser test](tests/app.mjs) checks scroll position, query, replies, issue titles and counts, selection and shape transforms at nine checkpoints for all five renderers. Run `node tests/app.mjs http://127.0.0.1:5174/ --full` to time all five in Chrome.
+
+Read the [timing method](#timing-method) before comparing devices. The reported JavaScript time includes the synchronous React render and measured library callbacks. It does not capture every asynchronous task, GPU work or final display timing. This local test excludes network responses and physical input latency. Repeat the test to rotate order and check variation before attributing a difference to the effect.
+
+### References checked 20 December 2026
+
+[Linear’s Inbox documentation](https://linear.app/docs/inbox) describes switching views, searching updates and acting on an issue inside the inbox. That text reference informed the choice to preserve list context while reviewing a thread. The interface, artwork and sample data were created for this lab. The [Speedometer 3 methodology](https://browserbench.org/Speedometer3.1/about.html) informed the choice to replay app interactions and document the limits of synthetic input. This lab has its own timing method and produces no Speedometer score.
 
 ## Liquid Gooey
 
