@@ -1,6 +1,9 @@
 ﻿import { build } from "esbuild";
 import { gzipSync } from "node:zlib";
-import { copyFile } from "node:fs/promises";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import gooey from "./vendor/gooey-react/index.cjs";
+import { copyFile, readFile } from "node:fs/promises";
 const base = { bundle: true, minify: true, format: "esm", target: "es2022" };
 const result = await build({
   ...base,
@@ -16,6 +19,18 @@ await build({
   ...base,
   entryPoints: ["lab/main.js"],
   outfile: "public/main.js",
+  // The lab times the published SVG effect without shipping a React runtime.
+  define: {
+    GOOEY_WRAPPER: JSON.stringify(
+      renderToStaticMarkup(createElement(gooey.default)),
+    ),
+  },
+  banner: {
+    js:
+      "/*! gooey-react 1.1.0\n" +
+      (await readFile("vendor/gooey-react/LICENSE", "utf8")) +
+      "*/",
+  },
 });
 await Promise.all(
   ["index.html", "style.css"].map((file) =>
