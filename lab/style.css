@@ -972,11 +972,59 @@ kbd {
   width: 18px;
   height: 18px;
 }
-#results .budget {
-  font-family: Geist, sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  margin: 6px 0;
+
+#progress {
+  font-size: 13px;
+  min-height: 2.7em;
+}
+#results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#results th,
+#results td {
+  padding: 6px 2px;
+  text-align: right;
+  border-top: 1px solid var(--line);
+}
+#results th {
+  font:
+    500 14px Geist,
+    sans-serif;
+}
+#results th:first-child {
+  text-align: left;
+}
+#results thead th,
+#results small {
+  color: var(--muted);
+}
+#results small {
+  margin-left: 4px;
+  font-weight: 400;
+}
+#results .running th {
+  color: var(--signal);
+}
+#benchmark {
+  overflow: auto;
+  max-height: 95svh;
+}
+#benchmark button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+@media (max-width: 380px) {
+  #results th {
+    font-size: 12px;
+  }
+  #results small {
+    display: block;
+  }
+  #benchmark #run {
+    padding-inline: 10px;
+  }
 }
 @media (max-width: 480px) {
   #benchmark {
@@ -990,7 +1038,21 @@ kbd {
     font-size: 12px;
     line-height: 1.6;
   }
-  #results > div {
-    margin-top: 6px;
-  }
+}
+#results tbody button {
+  font: inherit;
+  color: inherit;
+  padding: 0 5px;
+  min-height: 30px;
+  border-radius: 4px;
+}
+#results tbody button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+#results tbody button:hover {
+  text-decoration: underline;
+}
+#results tbody th {
+  padding-block: 1px;
 }

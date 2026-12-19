@@ -190,14 +190,14 @@
         ><button id="bench" data-icon="wave">Benchmark</button>
       </footer>
     </main>
-    <dialog id="benchmark">
+    <dialog id="benchmark" aria-labelledby="benchmark-title">
       <form method="dialog">
         <button data-icon="close" aria-label="Close"></button>
       </form>
-      <h2>Frame timing</h2>
+      <h2 id="benchmark-title">Frame timing</h2>
       <p>
-        First we measure how often the browser offers a frame. Then we animate
-        the same circles with each renderer.
+        Compare Oozly with one blur filter across the grid and a separate filter
+        on each pair. All three runs use the same motion.
       </p>
       <label
         >Pairs
@@ -208,18 +208,20 @@
           <option>100</option>
         </select></label
       >
-      <button id="run">Run both</button>
+      <button id="run">Run all</button>
       <label class="batch"
         ><input type="checkbox" id="batch" checked />Group Oozly into one SVG
         path</label
       >
       <svg id="stress" viewBox="0 0 800 400" aria-hidden="true"></svg>
-      <div id="results" aria-live="polite">
-        Keep this window visible for seven seconds.
+      <div id="progress" role="status">
+        Keep the tab visible for ten seconds.
       </div>
+      <div id="results"></div>
       <p>
-        FPS counts browser callbacks. The screen can refresh at a different
-        rate. JS time includes geometry and SVG updates. It excludes painting.
+        FPS counts browser callbacks. The p95 column shows the interval that 95%
+        of frames met or beat. JS measures average time spent calculating and
+        updating SVG per frame.
       </p>
     </dialog>
     <dialog id="fallback">

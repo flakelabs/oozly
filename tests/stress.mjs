@@ -16,7 +16,13 @@ for (const engine of [chromium, webkit]) {
       await page.waitForFunction(
         () => !document.querySelector("#run").disabled,
       );
-      console.log(engine.name(), pairs, await result.innerText());
+      console.log(
+        engine.name(),
+        browser.version(),
+        pairs,
+        await page.locator("#progress").innerText(),
+        await result.innerText(),
+      );
     }
   } finally {
     await browser.close();
