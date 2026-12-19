@@ -1,8 +1,39 @@
-# Oozly · Flake Labs
+# Oozly
 
-Oozly connects two rounded rectangles with an SVG outline. Try the split bar in Hairline mode and drag the orange button around a corner. Inspect shows the control handles and the distance between the midpoints of the two bridges. That span is a visual guide. It can differ from the narrowest part of the neck.
+Oozly is an experiment in smooth liquid UI on mobile. It calculates the join between two moving shapes and updates a single SVG path. The animation loop stops when the shapes settle. Your controls stay in HTML.
 
-Oozly is an experimental library. There is no npm release yet. Build from source to try it.
+**Current result** — On one Android phone, 100 moving circle pairs kept pace with Chrome at 59.9 callbacks per second. A shared blur matched that rate with less JavaScript. [See the measurements](#one-phone-test-with-100-moving-pairs).
+
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/split.svg">
+  <img src="docs/still.svg" alt="The same toolbar and orange button joined in solid and outline styles. The thin border follows the whole shape with no line across the join.">
+</picture>
+
+Watch the outline where the button pulls away. Both versions use the same path at every step. The [preview generator](docs/artwork.mjs) samples Oozly’s geometry and recoil, then interpolates between poses.
+
+The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.63 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
+
+## Performance
+
+### One phone test with 100 moving pairs
+
+Chrome on a Camon 30 4G (Helio G99), 20 December 2026. The browser baseline was 59.5 animation callbacks per second. All three runs used the same circle motion.
+
+| Renderer | Callbacks/s | 95th percentile interval | Mean JS + SVG updates |
+| --- | ---: | ---: | ---: |
+| Oozly, one path | 59.9 | 16.8 ms | 1.19 ms |
+| One blur across the grid | 59.9 | 16.8 ms | 0.77 ms |
+| One blur per pair | 13.9 | 100.3 ms | 0.47 ms |
+
+Oozly and shared blur kept pace with the browser. Shared blur used less JavaScript. The per-pair filters had the shortest JS time and the longest gaps between callbacks. The JS timer excludes painting and GPU work.
+
+These numbers describe one run of the optimized equal-circle renderer. Rounded rectangles use a different solver. See [how the benchmark works](NOTES.md#timing-method) for test conditions and limits.
+
+## Shapes and filters
+
+Oozly supports rounded rectangles, pills and circles. Set the distance where the shapes separate and use a smaller gap to bring them back together. The resulting SVG path can carry a continuous border or clip content.
+
+A shared SVG blur and color matrix can blend many shapes together. The filter produces a rendered effect without giving you the perimeter coordinates. Either approach can keep text sharp by leaving it outside the effect.
 
 ## Run the lab
 
@@ -16,17 +47,28 @@ npm run build
 npm run preview
 ```
 
-Open the [playground](http://127.0.0.1:5174/) and scroll to [Interactions](http://127.0.0.1:5174/#interactions) for the second set of tests. Slow motion affects this grid only. The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
+In the [playground](http://127.0.0.1:5174/), choose **Hairline** and drag the orange button around a corner. **Inspect** shows the control handles and the span between the two curve midpoints. The narrowest part of the join can be elsewhere.
+
+Try the menu, switches and dock in [Interactions](http://127.0.0.1:5174/#interactions). Slow motion affects this grid only. Open [Frame timing](http://127.0.0.1:5174/#benchmark) to compare the three renderers. Select a renderer after the run to see the same instant in each style.
+
+The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
 
 For a trusted local network, pass this computer's LAN IPv4 address to `node serve.mjs`. The server listens on loopback and that interface, limits requests to the local subnet and serves only the built assets. Anyone on that subnet can see the demo. Stop it with Ctrl+C when running in a terminal.
 
 ## Use a path
 
-After a build, import the local files from `dist/`. Each box starts at its upper left. Give both shapes the same coordinate space.
+After building, import the local module in your app. Give both shapes the same coordinate space. Each box starts at its upper left.
+
+```html
+<svg viewBox="-2 -2 326 68" aria-hidden="true">
+  <path id="join" fill="none" stroke="currentColor" />
+</svg>
+```
 
 ```js
 import { connect } from './dist/index.js'
 
+const path = document.querySelector("#join")
 const bar = { x: 0, y: 0, width: 240, height: 64, radius: 32 }
 const button = { x: 258, y: 0, width: 64, height: 64, radius: 32 }
 path.setAttribute('d', connect(bar, button, { distance: 42, tension: 0.6 }))
@@ -54,13 +96,13 @@ If pairs share a fill and stay separate, concatenate their path strings before w
 
 ## Limits
 
-The engine supports two axis-aligned boxes with one circular corner radius each. It preserves lines and circular corners, then uses two tangent cubic segments per join. Handle lengths and the pinch are art directed. Extreme size differences, coincident edges and subpixel geometry remain research cases. The solver can fall back to independent outlines on ambiguous intersections.
+The engine supports two axis-aligned boxes with one circular corner radius each. It preserves lines and circular corners, then uses two cubic segments per side of the join. Handle lengths and the pinch are art directed. Extreme size differences, coincident edges and subpixel geometry remain research cases. The solver can fall back to independent outlines on ambiguous intersections.
 
 The cursor and dock combine overlapping filled pairs. The Actions panel has its own narrow connector between the two flat edges. Their outlines would show internal seams. Multi-object perimeter tracing remains future work. Cutout clips generated line artwork. Copy SVG exports the surface alone. The action controls in the grid simulate releases and tool choices locally. No data leaves the page.
 
 ## Checks
 
-- `npm test` runs TypeScript, the production build and regression tests.
+- `npm test` runs TypeScript, the production build and regression tests. It also checks the generated previews. Run `npm run artwork` to refresh them.
 - `npm run check` checks source formatting. There is no separate lint configuration.
 - `npm run browser` requires installed Chrome and Playwright WebKit. Install the latter with `npx playwright install webkit`. Tests cover input, idle scheduling, responsive sizes, reduced motion, copy fallback, SVG decoding and DOM cleanup.
 - `node tests/stress.mjs` runs the optional 10 and 100 pair benchmarks sequentially in Chrome and WebKit.

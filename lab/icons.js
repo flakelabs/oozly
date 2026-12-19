@@ -1,4 +1,4 @@
-﻿const marks = {
+﻿export const marks = {
   crop: "M6 2v16h16M2 6h16v16",
   layers: "M12 3 2 8l10 5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
   share: "M12 15V2m-5 5 5-5 5 5M5 11H3v10h18V11h-2",
@@ -33,6 +33,8 @@ export function icon(key) {
     '"/></svg>'
   );
 }
-document
-  .querySelectorAll("[data-icon]")
-  .forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.icon)));
+export function mountIcons() {
+  document
+    .querySelectorAll("[data-icon]")
+    .forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.icon)));
+}

@@ -12,13 +12,28 @@ The supplied interaction screenshot informed the two-column layout, split contro
 - [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) covers changes to box size. The adapter has explicit movement tracking because a translation can leave sizes unchanged.
 - The lab bundles Geist and Geist Mono from Fontsource. The build copies the SIL Open Font License files from both packages alongside the fonts.
 
+- [Creative Gooey Effects](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/) and [CSS Blob Recipes](https://o-rex.com/css-blob-recipes/) describe grouping shapes for a single blur and contrast operation. We included that approach because a separate filter per pair proved expensive on one phone. The examples don’t predict timing on other devices. See MDN on [Gaussian blur](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feGaussianBlur) and [color matrices](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feColorMatrix) for the two filter stages.
+- The [react-spring](https://github.com/pmndrs/react-spring) and [gooey-react](https://github.com/luukdv/gooey-react) READMEs link to examples. We chose a small inline comparison so the outline is visible before setup. It samples the solver at selected positions and shows a static version with [reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion). It illustrates geometry only.
+
 ## Timing method
+
+The lab measures browser animation callbacks for one second with an empty stage. It then runs each renderer for three seconds and skips the first 400 ms of each run. The order rotates after each completed test. The trajectories depend on elapsed time, so a slower renderer samples fewer positions. Afterward, the renderer buttons show the same initial frame.
+
+The grid uses pairs of radius-10 circles in an 800 by 400 SVG coordinate system. Oozly uses `circlePair` with a break distance of 10. Grouping combines all pairs into a single path update. Both blur runs use the same circles, a Gaussian blur with standard deviation 4 and an alpha multiplier of 20 with offset −8. One applies the filter across the grid, the other to each pair. The silhouettes and separation points differ.
+
+FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. JS measures mean time inside the update function, including SVG attribute writes. It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
+
+### Three renderers, 20 December 2026
+
+The [phone results](README.md#one-phone-test-with-100-moving-pairs) come from a screenshot supplied by the founder. Chrome on a Camon 30 4G with grouping enabled reported a baseline of 59.5 callbacks per second. Oozly and shared blur both reached 59.9, while separate filters reached 13.9. This single run doesn’t measure actual display refresh, battery use or touch latency. We haven’t verified the result on mobile Safari.
+
+### Earlier desktop setup
 
 Playwright on Windows, headless desktop Chrome and WebKit, 1280 by 850 CSS pixels. The replay log measures callback intervals and time in the app's animation callback. It cannot isolate painting, battery use, touch latency, or physical display refresh. A paused scheduler means there are no further requested animation callbacks from that scheduler.
 
 For one WebKit 27.2 background comparison, two plain 2.1-second samples had 1 and 8 frame gaps over 25 ms. The two dotted samples between them had 37 and 28. We kept the plain background. Rerun on the intended devices before setting a performance budget.
 
-The optional benchmark runs two renderers sequentially with the same time-dependent circle positions. Each runs for three seconds and discards roughly 400 ms of warm-up. JS time includes path calculation or circle updates. A filter runs only inside the comparison. The methods paint different silhouettes and the blur version does less JS work. Neither the result nor the frame counter establishes a general speed advantage. For paint analysis use [browser performance recordings](https://developer.chrome.com/docs/devtools/performance/reference).
+The older two-renderer tests below used one filter per pair.
 
 ## Desktop benchmark, 20 December 2026
 
@@ -35,9 +50,9 @@ At ten pairs both ran near 60 callbacks per second. At 100 pairs, mean Oozly Jav
 
 The earlier Chrome screenshot supplied by the founder showed 4.31 ms of JavaScript and DOM updates per frame with 100 pairs at 59.9 callbacks per second. The second screenshot from the same phone and browser showed 1.17 ms per frame with grouping enabled, 59.9 callbacks per second and a 16.8 ms p95 interval, the same cadence and p95 as the original. The baseline before animation measured 59.8 callbacks per second. Blur measured 12.0 callbacks per second with a 108.5 ms p95 interval and 0.58 ms per frame of JavaScript. The two runs represent a 72.9% reduction in mean Oozly JS and DOM update time. Panel refresh mode and Battery Saver status were not verified. These are founder-reported results from one Camon 30 4G using Chrome.
 
-The fast path uses the same four cubics and two circular arcs for a connected pair. It solves one quadrant and reflects the controls. Integer coordinates with a static inverse scale retain four decimal places. Grouping concatenates the same 100 independent silhouettes and writes one path attribute per frame. The benchmark still evaluates every trajectory on every frame. The blur comparison still has one filtered group per pair.
+The fast path uses the same four cubics and two circular arcs for a connected pair. It solves one quadrant and reflects the controls. Integer coordinates with a static inverse scale retain four decimal places. Grouping concatenates the same 100 independent silhouettes and writes one path attribute per frame. The benchmark still evaluates every trajectory on every frame. That blur comparison had one filtered group per pair.
 
-On desktop with the same viewport and 100 pairs, the previous build averaged 1.23 ms per frame in Chrome and 2.96 ms in WebKit. The symmetric renderer with independent paths measured 0.71 and 2.41 ms. With grouping enabled it measured 0.64 and 0.82 ms. These are individual runs. The new benchmark also counts browser callbacks for a second before starting the two timed runs.
+On desktop with the same viewport and 100 pairs, the previous build averaged 1.23 ms per frame in Chrome and 2.96 ms in WebKit. The symmetric renderer with independent paths measured 0.71 and 2.41 ms. With grouping enabled it measured 0.64 and 0.82 ms. These are individual runs. That version also counted browser callbacks for a second before starting the two timed runs.
 
 Compared the previous and grouped output using 100 positions spanning overlap through separation at 900 by 600 pixels. Rasterization changed three pixels in Chrome and 3,509 in WebKit, of which two changed by at least ten grayscale levels in WebKit. The ungrouped fast path matched Chrome exactly and changed five pixels in WebKit. Geometric regression checks compare control points within 0.000101 SVG units across 4,509 samples.
 

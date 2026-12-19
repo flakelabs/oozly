@@ -7,10 +7,11 @@
   step,
   rounded,
 } from "../src/index.ts";
-import { icon } from "./icons.js";
+import { icon, mountIcons } from "./icons.js";
 import "./stress.js";
 import "./interactions.js";
 
+mountIcons();
 const $ = (q) => document.querySelector(q),
   all = (q) => [...document.querySelectorAll(q)];
 const stage = $("#stage"),
