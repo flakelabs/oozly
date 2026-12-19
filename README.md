@@ -2,7 +2,7 @@
 
 Oozly is an experiment in smooth liquid UI on mobile. It calculates the join between two moving shapes and updates a single SVG path. The animation loop stops when the shapes settle. Your controls stay in HTML.
 
-**Current result** — On one Android phone, 100 moving circle pairs kept pace with Chrome at 59.9 callbacks per second. A shared blur matched that rate with less JavaScript. [See the measurements](#one-phone-test-with-100-moving-pairs).
+**Performance so far** — Shared blur matched Oozly in a [100-pair phone test](#one-phone-test-with-100-moving-pairs) and had fewer late callbacks in the [mixer](NOTES.md#phone-mixer). We haven’t demonstrated a general smoothness advantage.
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="docs/split.svg">
@@ -11,7 +11,7 @@ Oozly is an experiment in smooth liquid UI on mobile. It calculates the join bet
 
 Watch the outline where the button pulls away. Both versions use the same path at every step. The [preview generator](docs/artwork.mjs) samples Oozly’s geometry and recoil, then interpolates between poses.
 
-The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.63 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
+The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.84 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
 
 ## Performance
 
@@ -53,7 +53,9 @@ npm run preview
 
 In the [playground](http://127.0.0.1:5174/), choose **Hairline** and drag the orange button around a corner. **Inspect** shows the control handles and the span between the two curve midpoints. The narrowest part of the join can be elsewhere.
 
-Try the menu, switches and dock in [Interactions](http://127.0.0.1:5174/#interactions). Slow motion affects this grid only. Open [Frame timing](http://127.0.0.1:5174/#benchmark) to compare the three renderers. Select a renderer after the run to see the same instant in each style.
+Try the menu, switches and dock in [Interactions](http://127.0.0.1:5174/#interactions). Slow motion affects this grid only. Open [Frame timing](http://127.0.0.1:5174/#benchmark) to compare Oozly, gooey-react, a shared blur and one blur per pair. Select a renderer after the run to compare the same frame.
+
+In the [mixer](http://127.0.0.1:5174/#mixer), press play or drag a fader. The simulation is silent. **Run all** replays the same automated mix with each renderer. It measures animation callbacks and JavaScript update time. It doesn’t measure touch latency.
 
 The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
 
@@ -96,7 +98,20 @@ path.setAttribute('transform', circles.transform)
 path.setAttribute('d', circles.path(18, 20, 41, 20))
 ```
 
-If pairs share a fill and stay separate, concatenate their path strings before writing the attribute. Keep individual paths for different styles, independent targeting or overlapping outlines. The [100-pair benchmark](http://127.0.0.1:5174/#benchmark) supports either choice. Its browser baseline counts callbacks during a one-second warm-up without moving the circles. A browser can change cadence during the test.
+If pairs share a fill and stay separate, concatenate their path strings before writing the attribute. Keep individual paths for different styles, independent targeting or overlapping outlines. The [100-pair benchmark](http://127.0.0.1:5174/#benchmark) supports either choice. For a large surface, group nearby pairs. A single path across the entire surface can be costly to repaint.
+
+```js
+import { circleLayer } from './dist/dom.js'
+
+const layer = circleLayer(document.querySelector('svg'), 24, { distance: 24 })
+
+function drawFrame(pairs) {
+  for (const { x, y, bx, by } of pairs) layer.add(x, y, bx, by)
+  layer.flush()
+}
+```
+
+Submit every pair on each frame. The first center chooses a tile. Each tile uses one SVG path, and a pair can cross tile boundaries. The default tile is 800 × 400 SVG units. Adjust `tileWidth` and `tileHeight` for your layout. Call `layer.destroy()` on teardown. [See test conditions](NOTES.md#large-grids).
 
 ## Limits
 
@@ -117,4 +132,4 @@ See [research and measurement notes](NOTES.md).
 
 ## License
 
-[MIT](LICENSE). The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.
+[MIT](LICENSE). The lab renders the default filter from [gooey-react 1.1.0](vendor/gooey-react/LICENSE) at build time. The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.

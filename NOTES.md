@@ -17,9 +17,9 @@ The supplied interaction screenshot informed the two-column layout, split contro
 
 ## Timing method
 
-The lab measures browser animation callbacks for one second with an empty stage. It then runs each renderer for three seconds and skips the first 400 ms of each run. The order rotates after each completed test. The trajectories depend on elapsed time, so a slower renderer samples fewer positions. Afterward, the renderer buttons show the same initial frame.
+The lab samples browser callbacks for one second before animation. It then runs each renderer for three seconds in Grid or four in Interface, excluding the first 400 ms of each run. The order rotates after completed tests. All effects use the same time-dependent targets. Slower renderers sample fewer positions.
 
-The grid uses pairs of radius-10 circles in an 800 by 400 SVG coordinate system. Oozly uses `circlePair` with a break distance of 10. Grouping combines all pairs into a single path update. Both blur runs use the same circles, a Gaussian blur with standard deviation 4 and an alpha multiplier of 20 with offset −8. One applies the filter across the grid, the other to each pair. The silhouettes and separation points differ.
+The grid uses radius-10 circles and a break distance of 10 SVG units. The original 100-pair grid used a single path. The current grid can group nearby pairs in 800 × 400 tiles. All renderers now use a 2.4× logical grid scaled to the preview so the 12 px gooey-react filter has enough coverage. Earlier measurements predate this change. Both custom blur runs use standard deviation 4, an alpha multiplier of 20 and offset −8. The mixer switches to 48 px rounded controls with standard deviation 9.6 for those two runs. The gooey-react wrapper uses its own defaults in both scenes. The exact silhouettes and separation points differ.
 
 FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. The lab also reports the percentage of gaps longer than 1.5 times the middle baseline interval (the upper middle for even counts). This is a diagnostic threshold chosen for the lab. It cannot count physical frames dropped by a display. JS measures mean time inside the update function, including SVG attribute writes. It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
 
@@ -75,15 +75,7 @@ The adapter went from 80 callbacks and 240 rectangle reads per frame to one call
 
 Checked 20 December 2026. The [comparison script](tests/competitors.mjs) renders the default wrapper from [gooey-react 1.1.0](https://www.npmjs.com/package/gooey-react/v/1.1.0) once with React server rendering. It also recreates the filter in [Creative Gooey Effects](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/) by Lucas Bebber, including the final composite. Each filter covers the whole grid. Oozly uses one grouped path. All three update SVG attributes directly, with no React work in the timed loop. The timings apply only to this scene.
 
-Use a fresh directory under the ignored `coverage` folder after the project's normal setup. The commands below use npm and tar. The package stays outside the app and its dependencies.
-
-```sh
-node -e "require('node:fs').mkdirSync('coverage/goo', {recursive:true})"
-npm pack gooey-react@1.1.0 --ignore-scripts --pack-destination coverage/goo
-tar -xf coverage/goo/gooey-react-1.1.0.tgz -C coverage/goo package/dist-cjs/index.js package/package.json
-node tests/competitors.mjs
-```
-
+The lab and desktop script use the distributed CommonJS file from [gooey-react 1.1.0](vendor/gooey-react/index.cjs) with its [MIT license](vendor/gooey-react/LICENSE). The lab builds the default wrapper once using React server rendering. To repeat the original three-renderer test use revision d999dd5 with its setup instructions. The current script also runs the tiled renderer.\n
 The scene uses 100 moving pairs of 48 px circles in a 1600 × 800 viewport. In a denser trial, some filtered shapes joined neighboring pairs. We increased the spacing for all three methods and checked the rendered shapes. The contours and break distances still differ. Each renderer runs for three seconds with the first 400 ms excluded. The starting renderer rotates each round. The script logs intervals over 25 ms as a diagnostic for this roughly 60 Hz run.
 
 Headless desktop Chrome 159.0.8154.59 on Windows. The table gives the median of three runs per method. The last column counts all measured intervals across the three runs.
@@ -95,3 +87,17 @@ Headless desktop Chrome 159.0.8154.59 on Windows. The table gives the median of 
 | Codrops recipe | 60.0 | 17.0 ms | 0.50 ms | 0 of 471 |
 
 These results show a tie in typical callback timing. One isolated late gap is too little evidence to rank smoothness. Both filters used less JS time. The timer excludes later painting and GPU work. The phone test used different filters and smaller shapes.
+
+## Phone mixer
+
+On 20 December 2026 the founder tested three faders and a simulated waveform on the same Android phone. One Chrome screenshot showed a 59.8 baseline and a late threshold of 25.1 ms. All four p95 intervals were 16.8 ms. Oozly recorded 2.3% late intervals, gooey-react 1.4% and both custom blur configurations 0%. Oozly took 0.61 ms per update and gooey-react 0.35 ms. This single run gives no evidence of a smoothness advantage for Oozly. The exact build on the phone was not recorded.
+
+The mixer uses native ranges. Playback and the benchmark replay four seconds of level automation. There is no audio processing. The [TX–6 channel descriptions](https://teenage.engineering/products/tx-6) and [Logic Pro for iPad mixing view description](https://www.apple.com/logic-pro-for-ipad/) informed the repeated channel controls and shared transport. The [Linear redesign notes](https://linear.app/now/how-we-redesigned-the-linear-ui) informed the separation of controls and measurements. These were text references checked on 20 December 2026. The waveform and interaction are original simulations.
+
+## Large grids
+
+Run `node tests/competitors.mjs 30 1 4` for a 30 × 30 grid at device scale 1 over four rounds. The script increases viewport area with the count to keep each circle 48 px across. The on-page grid instead fits every count in the same preview. The results answer different questions.
+
+On 20 December 2026 headless Windows Chrome 159 rendered 900 pairs at 4800 × 2400. Median callbacks per second across four rotated runs were 59.8 for Oozly grouped in 36 tiles, 51.0 for one Oozly path, 59.6 for gooey-react and 42.6 for the Codrops filter. The tiled version used more JS than one path (6.17 vs 4.82 ms). Its first run fell to 39.5 callbacks per second with 54 intervals over 25 ms. The following three runs had one such interval in total. gooey-react had five across all four runs. At 400 pairs the medians were all close to 60.
+
+These measurements support offering tiles for large surfaces. They do not show a reliable advantage over gooey-react or predict how a small interface will perform on a phone.

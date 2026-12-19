@@ -195,33 +195,61 @@
         <button data-icon="close" aria-label="Close"></button>
       </form>
       <h2 id="benchmark-title">Frame timing</h2>
-      <p>
-        Compare Oozly with one blur filter across the grid and a separate filter
-        on each pair. All three runs use the same motion.
-      </p>
-      <label
-        >Pairs
-        <select id="pairs">
-          <option>10</option>
-          <option>25</option>
-          <option>50</option>
-          <option>100</option>
-        </select></label
-      >
-      <button id="run">Run all</button>
-      <label class="batch"
-        ><input type="checkbox" id="batch" checked />Group Oozly into one SVG
-        path</label
-      >
-      <svg id="stress" viewBox="0 0 800 400" aria-hidden="true"></svg>
-      <div id="progress" role="status">
-        Keep the tab visible for ten seconds.
+      <div class="seg" id="workloads" role="group" aria-label="Benchmark scene">
+        <button aria-pressed="true">Grid</button
+        ><button aria-pressed="false">Interface</button>
       </div>
+      <div id="bench-controls">
+        <label id="load"
+          >Pairs
+          <select id="pairs">
+            <option>10</option>
+            <option>25</option>
+            <option>50</option>
+            <option selected>100</option>
+            <option>225</option>
+            <option>400</option>
+            <option>900</option>
+          </select></label
+        >
+        <select aria-label="Preview renderer" id="preview-mode"></select>
+        <button id="run">Run all</button>
+      </div>
+      <label class="batch"
+        ><input type="checkbox" id="batch" checked />Group nearby pairs</label
+      >
+      <div id="grid-scene"></div>
+      <section id="mixer" hidden aria-label="Simulated loop mixer">
+        <div class="tape">
+          <button
+            id="listen"
+            aria-label="Play simulation"
+            aria-pressed="false"
+          ></button>
+          <div class="track">
+            <div>
+              <strong>Loop mixer</strong><span id="timecode">0.00 s</span>
+            </div>
+            <svg
+              viewBox="0 0 256 36"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            ></svg>
+          </div>
+        </div>
+        <div id="channels"></div>
+        <div class="transport">
+          <span>Simulation · No audio</span
+          ><button id="mixReset">Reset mix</button>
+        </div>
+      </section>
+      <div id="progress" role="status"></div>
+
       <div id="results"></div>
       <p>
-        FPS counts browser callbacks. The p95 gap covers 95% of intervals. JS
-        includes geometry and SVG updates. Late shows the share of gaps longer
-        than 1.5 times the typical browser interval.
+        FPS counts callbacks. Late gaps exceed 1.5 times the typical interval.
+        JS includes SVG updates. Each run uses the same motion. gooey-react uses
+        its default filter without React re-renders.
       </p>
     </dialog>
     <dialog id="fallback">

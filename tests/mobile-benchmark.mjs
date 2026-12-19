@@ -14,7 +14,7 @@ try {
       "#benchmark",
   );
   const $ = (s) => page.locator(s);
-  page.setDefaultTimeout(18000);
+  page.setDefaultTimeout(28000);
   assert(await $("#benchmark").isVisible());
   assert.equal(await $("#pairs").inputValue(), "100");
   await $("#run").tap();
@@ -31,10 +31,11 @@ try {
   );
   assert.deepEqual(await $("#results tbody th").allTextContents(), [
     "Oozly",
+    "gooey-react",
     "Shared blur",
     "Per-pair blur",
   ]);
-  assert.equal(await $("#results td").count(), 12);
+  assert.equal(await $("#results td").count(), 16);
   assert.match(await $("#progress").innerText(), /Late gaps exceed [0-9.]+ ms/);
   for (const value of await $("#results td").allTextContents())
     assert(Number.isFinite(Number(value)));
@@ -49,17 +50,26 @@ try {
   await page.setViewportSize({ width: 360, height: 780 });
   const names = $("#results tbody button");
   await names.nth(1).tap();
+  assert.equal(
+    await $("#gooey-react feGaussianBlur").getAttribute("stdDeviation"),
+    "12",
+  );
+  assert.equal(await $("#stress circle").count(), 200);
+  await names.nth(2).tap();
   assert.equal(await $("#stress [filter]").count(), 1);
   const positions = () =>
     $("#stress circle").evaluateAll((nodes) =>
       nodes.map((c) => c.getAttribute("cx")),
     );
   const first = await positions();
-  await names.nth(2).tap();
+  await names.nth(3).tap();
   assert.equal(await $("#stress [filter]").count(), 100);
   assert.deepEqual(await positions(), first);
   await names.nth(0).tap();
   assert.equal(await $("#stress path").count(), 1);
+  await $("#pairs").selectOption("900");
+  assert.equal(await $("#stress path").count(), 9);
+  await $("#pairs").selectOption("100");
   await $("#batch").uncheck();
   await $("#run").tap();
   for (const count of [1, 100]) {
@@ -75,8 +85,8 @@ try {
   await $("#benchmark form button").tap();
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   assert.equal(await $("#stress path").count(), 0);
-  // Feed the meter known callback gaps. The second completed run starts
-  // with shared blur. Exactly 1.5 times the baseline should not count as late.
+  // Feed the meter known callback gaps. The next completed run starts
+  // with gooey-react. Exactly 1.5 times the baseline should not count as late.
   const percentages = await page.evaluate(() => {
     const original = window.requestAnimationFrame;
     let next;
@@ -103,7 +113,7 @@ try {
       window.requestAnimationFrame = original;
     }
   });
-  assert.deepEqual(percentages, ["0.0", "0.0", "100.0"]);
+  assert.deepEqual(percentages, ["0.0", "0.0", "0.0", "100.0"]);
   assert.deepEqual(errors, []);
   console.log(
     "Wi-Fi benchmark link, grouping, results and cancellation passed",
