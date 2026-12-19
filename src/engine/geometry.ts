@@ -305,6 +305,8 @@ export function solve(
     const k = h.fromA ? "b" : "a",
       p = h.fromA ? h.a : h.b,
       q = h[k];
+    let start: Point = p,
+      end: Point = q;
     const n = normal(p),
       m = normal(q),
       sum = { x: n.x + m.x, y: n.y + m.y };
@@ -340,20 +342,63 @@ export function solve(
       );
       const along = dot(slope, out);
       if (abs(along) > side(mid) * 0.8) slope = move(slope, out, -along);
-      const pull = (point: Edge, sign: number) => {
+      // For a side-facing contact, keep the bend in the open gap
+      // once the neck crosses the support line of that side.
+      for (const sign of [1, -1]) {
+        const point = sign === 1 ? p : q;
+        if (dot(normal(point), travel) !== 0) continue;
+        const offset = dot(sub(point, mid), normal(point));
+        const pressure = clamp(1 + offset / max(0.01, handle), 0, 1);
+        const pos = sign * dot(sub(mid, center), travel);
+        const delta = max(0, -g * 0.25 - pos) * pressure;
+        mid = move(mid, travel, sign * delta);
+        const excess = max(0, dot(slope, travel) - g * 0.25);
+        slope = move(slope, travel, -excess * pressure);
+      }
+      const pull = (point: Edge, sign: number, radius: number) => {
         const len = abs(dot(sub(point, mid), travel));
         const amount = min(
           handle * (1 - blend) + blend * min(side(point) * 0.8, len * 0.9),
           max(0, side(point) * 0.92),
-          len * 0.95,
+          max(handle * (1 - blend), len * 0.95),
         );
-        return move(point, tangent(point), sign * amount);
+        // At a rounded join, cap the inward curvature of the cubic at
+        // 1/radius. The second control's normal offset and the first
+        // handle's squared length determine the endpoint curvature.
+        const inward = dot(sub(point, move(mid, slope, -sign)), normal(point));
+        const required = sqrt(max(0, (2 / 3) * radius * inward));
+        if (dot(normal(point), travel) === 0) {
+          // A straight side cannot bend inward at all. Follow it to the
+          // corner and turn in the gap, outside the rectangle.
+          const pressure = clamp(1 + inward / max(0.01, handle), 0, 1);
+          const extent =
+            (-sign * dot(sub(point, center), travel) - g / 2 - radius) *
+            pressure;
+          if (extent > EPS) {
+            const corner = move(point, travel, sign * extent);
+            if (sign > 0) start = corner;
+            else end = corner;
+            return move(
+              corner,
+              travel,
+              sign *
+                max(required, amount - min(max(0, amount - g / 4), extent)),
+            );
+          }
+        }
+        return move(
+          point,
+          tangent(point),
+          sign * max(amount, min(required, side(point) * 0.92)),
+        );
       };
-      u = pull(p, 1);
-      v = pull(q, -1);
+      u = pull(p, 1, h.fromA ? a.r : b.r);
+      v = pull(q, -1, h.fromA ? b.r : a.r);
     }
-    cubic(p, u, move(mid, slope, -1), mid);
-    cubic(mid, move(mid, slope, 1), v, q);
+    if (start !== p) path += "L" + fmt(start);
+    cubic(start, u, move(mid, slope, -1), mid);
+    cubic(mid, move(mid, slope, 1), v, end);
+    if (end !== q) path += "L" + fmt(q);
     let next: Hit | undefined,
       best = Infinity;
     for (const candidate of hits) {
