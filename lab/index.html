@@ -1,0 +1,234 @@
+﻿<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <link rel="icon" href="data:," /><title>Melt — Flake Labs</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <main id="lab">
+      <header>
+        <h1>
+          <svg viewBox="0 0 62 40" aria-hidden="true">
+            <path
+              d="M28.4 9.9C33.5 16.2 36.7 15.7 42 11A12 12 0 1 1 42 29C36.7 24.3 33.5 23.8 28.4 30.1A16 16 0 1 1 28.4 9.9Z"
+            /></svg
+          >Melt
+        </h1>
+        <span class="brand">Flake Labs</span>
+        <button
+          id="theme"
+          aria-label="Dark theme"
+          aria-pressed="false"
+          data-icon="moon"
+        ></button>
+        <button id="copy" data-icon="copy">Copy SVG</button>
+      </header>
+      <div id="workbench">
+        <nav aria-label="Specimens">
+          <button data-icon="split" aria-pressed="true">Split bar</button>
+          <button data-icon="menu">Menu</button>
+          <button data-icon="tabs">Tabs</button>
+          <button data-icon="cards">Cards</button>
+          <a class="more" href="#interactions">Interactions &#8595;</a>
+        </nav>
+        <section id="stage" aria-label="Interactive specimen">
+          <div class="readout">
+            <span id="number">01</span><span id="name">Split bar</span>
+          </div>
+          <button
+            id="reset"
+            data-icon="reset"
+            aria-label="Reset specimen"
+            title="Reset specimen"
+          ></button>
+          <div id="plane">
+            <svg
+              id="surface"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <defs>
+                <clipPath id="cut"><use href="#shape" /></clipPath>
+              </defs>
+              <path id="shape" />
+              <g id="art" clip-path="url(#cut)"></g>
+              <path id="wire" />
+              <path id="dots" />
+            </svg>
+            <div id="demo"></div>
+            <svg id="guide" aria-hidden="true">
+              <path d="M2 50Q9 13 41 13H58" />
+              <circle cx="2" cy="50" r="2" />
+              <text x="68" y="17">Drag me</text>
+            </svg>
+          </div>
+          <div id="status"><i></i><span>Resting</span></div>
+          <span id="measure"></span>
+        </section>
+        <div id="tips">
+          <span id="instruction"></span
+          ><button id="play" data-icon="play">Replay</button>
+        </div>
+        <section class="panel" aria-label="Rendering controls">
+          <div>
+            <h2>Surface</h2>
+            <div id="modes" class="seg">
+              <button aria-pressed="true">Solid</button><button>Hairline</button
+              ><button>Cutout</button>
+            </div>
+          </div>
+          <div>
+            <h2>Motion</h2>
+            <div id="physics" class="seg">
+              <button aria-pressed="true">Crisp</button><button>Mercury</button>
+            </div>
+          </div>
+          <div class="range">
+            <h2>
+              <label for="reach">Reach</label><output for="reach">42 px</output>
+            </h2>
+            <input id="reach" min="8" max="48" value="42" type="range" />
+          </div>
+          <div>
+            <h2>Geometry</h2>
+            <button id="inspect" aria-pressed="false" data-icon="nodes">
+              Inspect<span></span>
+            </button>
+          </div>
+        </section>
+      </div>
+      <section id="interactions" aria-label="More interactions">
+        <div class="subhead">
+          <h2>Interactions</h2>
+          <button id="slow" aria-pressed="false">Slow motion</button
+          ><a class="more" href="#lab">Back to top &#8593;</a>
+        </div>
+        <div class="tests">
+          <article id="actions">
+            <h2>
+              <span>01 &middot; Actions</span
+              ><small>Tap to open or close</small>
+            </h2>
+            <div class="rig">
+              <svg aria-hidden="true"><path /></svg>
+              <button
+                class="action-toggle"
+                aria-controls="action-list"
+                aria-expanded="true"
+              >
+                Actions <span data-icon="down"></span>
+              </button>
+              <div id="action-list">
+                <button>Cycle corners <kbd>N</kbd></button>
+                <button>Copy SVG <kbd>S</kbd></button>
+                <button>Copy physics <kbd>C</kbd></button>
+                <button>Reset state <kbd>R</kbd></button>
+              </div>
+            </div>
+            <output aria-live="polite"></output>
+          </article>
+          <article id="switches">
+            <h2>
+              <span>02 &middot; Controls</span><small>Tap to change</small>
+            </h2>
+            <div class="rig">
+              <div class="period" role="group" aria-label="Time range">
+                <svg aria-hidden="true"><path /></svg><button>1D</button
+                ><button>1W</button><button>1M</button><button>1Y</button>
+              </div>
+              <div class="settings">
+                <button role="switch" aria-checked="true">
+                  Auto-merge<svg aria-hidden="true"><path /></svg>
+                </button>
+                <button role="switch" aria-checked="false">
+                  Snap tension<svg aria-hidden="true"><path /></svg>
+                </button>
+              </div>
+            </div>
+            <output>Adjust how the drop and dock connect.</output>
+          </article>
+          <article id="cursor">
+            <h2>
+              <span>03 &middot; Cursor capillary</span
+              ><small>Glide near edges</small>
+            </h2>
+            <div class="rig">
+              <svg aria-hidden="true"><path /></svg>
+              <button aria-label="Keyboard shortcut">&#8984;</button
+              ><button>Publish release</button
+              ><button aria-label="Open release preview">&#8599;</button>
+            </div>
+            <output aria-live="polite"
+              >Drag inside this area or use the arrow keys.</output
+            >
+          </article>
+          <article id="dock">
+            <h2>
+              <span>04 &middot; Budding dock</span><small>Tap + to split</small>
+            </h2>
+            <div class="rig">
+              <svg aria-hidden="true"><path /></svg>
+              <button
+                class="hub"
+                aria-label="Tools"
+                aria-expanded="false"
+                data-icon="plus"
+              ></button>
+              <button aria-label="Pen" data-icon="Pen"></button>
+              <button aria-label="Crop" data-icon="crop"></button>
+              <button aria-label="Layers" data-icon="layers"></button>
+              <button aria-label="Share" data-icon="share"></button>
+            </div>
+            <output aria-live="polite">Dock closed</output>
+          </article>
+        </div>
+      </section>
+      <footer>
+        <span>Flake Labs <b>/</b> Melt <b>0.1.0</b></span
+        ><button id="bench" data-icon="wave">Benchmark</button>
+      </footer>
+    </main>
+    <dialog id="benchmark">
+      <form method="dialog">
+        <button data-icon="close" aria-label="Close"></button>
+      </form>
+      <h2>Frame timing</h2>
+      <p>
+        First we measure how often the browser offers a frame. Then we animate
+        the same circles with each renderer.
+      </p>
+      <label
+        >Pairs
+        <select id="pairs">
+          <option>10</option>
+          <option>25</option>
+          <option>50</option>
+          <option>100</option>
+        </select></label
+      >
+      <button id="run">Run both</button>
+      <label class="batch"
+        ><input type="checkbox" id="batch" checked />Group Melt into one SVG
+        path</label
+      >
+      <svg id="stress" viewBox="0 0 800 400" aria-hidden="true"></svg>
+      <div id="results" aria-live="polite">
+        Keep this window visible for seven seconds.
+      </div>
+      <p>
+        FPS counts browser callbacks. The screen can refresh at a different
+        rate. JS time includes geometry and SVG updates. It excludes painting.
+      </p>
+    </dialog>
+    <dialog id="fallback">
+      <form method="dialog">
+        <button data-icon="close" aria-label="Close"></button>
+      </form>
+      <h2>Copy this SVG</h2>
+      <textarea readonly aria-label="SVG markup"></textarea>
+    </dialog>
+    <script src="main.js" defer></script>
+  </body>
+</html>
