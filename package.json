@@ -6,12 +6,18 @@
     "build": "tsc && node build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "check": "prettier --check src tests lab build.mjs serve.mjs",
-    "browser": "node tests/browser.mjs && node tests/integration.mjs && node tests/interactions.mjs",
+    "browser": "node tests/browser.mjs && node tests/integration.mjs && node tests/interactions.mjs && node tests/mobile-benchmark.mjs",
     "preview": "node serve.mjs",
     "profile": "node tests/profile.mjs"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "svg",
+    "geometry",
+    "liquid",
+    "animation",
+    "ui"
+  ],
+  "author": "Flake Labs",
   "type": "module",
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -40,5 +46,14 @@
     "react": {
       "optional": true
     }
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flakelabs/oozly.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flakelabs/oozly/issues"
+  },
+  "homepage": "https://github.com/flakelabs/oozly#readme"
 }

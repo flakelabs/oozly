@@ -6,7 +6,17 @@ Oozly is an experimental library. There is no npm release yet. Build from source
 
 ## Run the lab
 
-Use Node 26 and npm. Run `npm ci`, `npm run build`, then `npm run preview`. Open the [playground](http://127.0.0.1:5174/) and scroll to [Interactions](http://127.0.0.1:5174/#interactions) for the second set of tests. Slow motion affects this grid only. The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
+Use Node 26 and npm.
+
+```sh
+git clone https://github.com/flakelabs/oozly.git
+cd oozly
+npm ci
+npm run build
+npm run preview
+```
+
+Open the [playground](http://127.0.0.1:5174/) and scroll to [Interactions](http://127.0.0.1:5174/#interactions) for the second set of tests. Slow motion affects this grid only. The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
 
 For a trusted local network, pass this computer's LAN IPv4 address to `node serve.mjs`. The server listens on loopback and that interface, limits requests to the local subnet and serves only the built assets. Anyone on that subnet can see the demo. Stop it with Ctrl+C when running in a terminal.
 
@@ -57,3 +67,7 @@ The cursor and dock combine overlapping filled pairs. The Actions panel has its 
 - `npm run profile` compares the plain stage with a dotted background on the same WebKit replay. Use `node tests/profile.mjs --chrome` for Chrome.
 
 See [research and measurement notes](NOTES.md).
+
+## License
+
+[MIT](LICENSE). The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.
