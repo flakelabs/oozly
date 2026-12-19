@@ -2,7 +2,15 @@
 import { circleLayer } from "../src/tiles.ts";
 import { icon } from "./icons.js";
 
-export const modes = ["Oozly", "gooey-react", "Shared blur", "Per-pair blur"];
+export const modes = [
+  "Oozly",
+  "gooey-react",
+  "Shared blur",
+  "Per-pair blur",
+  "Liquid Gooey",
+];
+export const trackedMode = modes.length;
+export const liquidMode = modes.indexOf("Liquid Gooey");
 const $ = (s) => document.querySelector(s);
 const grid = $("#grid-scene"),
   channels = $("#channels"),
@@ -10,7 +18,25 @@ const grid = $("#grid-scene"),
 const ink = document.createElement("div");
 ink.className = "bench-ink";
 ink.setAttribute("aria-hidden", "true");
-let host;
+let host, liquid;
+function measuredSurface(mode, target, count, cols) {
+  clearSurface();
+  const mount = document.createElement("div");
+  mount.className = "liquid-mount";
+  mount.setAttribute("aria-hidden", "true");
+  target.append(mount);
+  const layer = window.OozlyLiquidLab.mount(
+    mount,
+    count,
+    cols,
+    mode === trackedMode,
+  );
+  liquid = () => {
+    layer.destroy();
+    mount.remove();
+  };
+  return layer;
+}
 function size() {
   if (!host) return;
   ink.style.transform =
@@ -22,6 +48,8 @@ function size() {
 }
 const resize = new ResizeObserver(size);
 export function clearSurface() {
+  liquid?.();
+  liquid = undefined;
   resize.disconnect();
   host = null;
   ink.replaceChildren();
@@ -77,6 +105,13 @@ function filters(svg, mode, n, mark, w, h, cols, blur) {
 
 export function gridScene(mode, n, grouped) {
   const cols = Math.max(10, Math.sqrt(n));
+  const motion = (i, elapsed) => 41 + 10 * Math.sin(i + elapsed * 0.006);
+  if (mode === liquidMode || mode === trackedMode) {
+    const layer = measuredSurface(mode, grid, n, cols);
+    return (elapsed) => {
+      for (let i = 0; i < n; i++) layer.grid(i, motion(i, elapsed));
+    };
+  }
   const svg = surface(grid, mode, 80 * cols, 40 * cols, 2.4);
   const pair = circlePair(10, { distance: 10 });
   const oozly = mode === 0;
@@ -104,7 +139,7 @@ export function gridScene(mode, n, grouped) {
   }));
   return (elapsed) => {
     for (let i = 0; i < n; i++) {
-      const cx = 41 + 10 * Math.sin(i + elapsed * 0.006);
+      const cx = motion(i, elapsed);
       const { x, y } = positions[i];
       if (layer) layer.add(x + 18, y, x + cx, y);
       else if (oozly)
@@ -238,8 +273,9 @@ $("#mixReset").onclick = () => {
   levels.splice(0, 3, 68, 38, 80);
   render(0, false);
 };
-export function mixerScene(mode, timed) {
-  pause();
+function mixerShapes(mode) {
+  if (mode === liquidMode || mode === trackedMode)
+    return measuredSurface(mode, channels, 3).mixer;
   const svg = surface(channels, mode, 352, 264);
   if (mode === 0) svg.innerHTML = "<path/>".repeat(3);
   else
@@ -256,7 +292,7 @@ export function mixerScene(mode, timed) {
   const paths = svg.querySelectorAll("path"),
     bars = svg.querySelectorAll("rect"),
     dots = svg.querySelectorAll("circle");
-  drawMix = (i, width, x) => {
+  return (i, width, x) => {
     if (mode === 0) {
       const y = i * 88 + 25;
       paths[i].setAttribute(
@@ -272,6 +308,10 @@ export function mixerScene(mode, timed) {
       dots[i].setAttribute("cx", x);
     }
   };
+}
+export function mixerScene(mode, timed) {
+  pause();
+  drawMix = mixerShapes(mode);
   if (timed) {
     manual = false;
     elapsed = 0;

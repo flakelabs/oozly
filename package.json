@@ -6,7 +6,7 @@
     "build": "tsc && node build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs && node docs/artwork.mjs --check",
     "check": "prettier --check src tests lab build.mjs serve.mjs docs/artwork.mjs",
-    "browser": "node tests/browser.mjs && node tests/integration.mjs && node tests/bindings.mjs && node tests/interactions.mjs && node tests/mobile-benchmark.mjs && node tests/mixer.mjs && node tests/artwork.mjs",
+    "browser": "node tests/browser.mjs && node tests/integration.mjs && node tests/bindings.mjs && node tests/interactions.mjs && node tests/mobile-benchmark.mjs && node tests/mixer.mjs && node tests/liquid.mjs && node tests/artwork.mjs",
     "preview": "node serve.mjs",
     "profile": "node tests/profile.mjs",
     "artwork": "npm run build && node docs/artwork.mjs"
@@ -25,6 +25,7 @@
     "@fontsource/geist-mono": "^5.3.1",
     "@types/react": "^19.3.4",
     "esbuild": "^0.28.2",
+    "liquid-gooey": "0.2.2",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.3.1",

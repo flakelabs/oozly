@@ -19,9 +19,9 @@ The supplied interaction screenshot informed the two-column layout, split contro
 
 The lab samples browser callbacks for one second before animation. It then runs each renderer for three seconds in Grid or four in Interface, excluding the first 400 ms of each run. The order rotates after completed tests. All effects use the same time-dependent targets. Slower renderers sample fewer positions.
 
-The grid uses radius-10 circles and a break distance of 10 SVG units. The original 100-pair grid used a single path. The current grid can group nearby pairs in 800 × 400 tiles. All renderers now use a 2.4× logical grid scaled to the preview so the 12 px gooey-react filter has enough coverage. Earlier measurements predate this change. Both custom blur runs use standard deviation 4, an alpha multiplier of 20 and offset −8. The mixer switches to 48 px rounded controls with standard deviation 9.6 for those two runs. The gooey-react wrapper uses its own defaults in both scenes. The exact silhouettes and separation points differ.
+The grid uses radius-10 circles and a break distance of 10 SVG units. The original 100-pair grid used a single path. The current grid can group nearby pairs in 800 × 400 tiles. Direct Oozly, gooey-react and the two custom blur renderers use a 2.4× logical grid scaled to the preview so the 12 px gooey-react filter has enough coverage. Earlier measurements predate this change. Both custom blur runs use standard deviation 4, an alpha multiplier of 20 and offset −8. The mixer switches to 48 px rounded controls with standard deviation 9.6 for those two runs. The gooey-react wrapper uses its own defaults in both scenes. The exact silhouettes and separation points differ.
 
-FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. The lab also reports the percentage of gaps longer than 1.5 times the middle baseline interval (the upper middle for even counts). This is a diagnostic threshold chosen for the lab. It cannot count physical frames dropped by a display. JS measures mean time inside the update function, including SVG attribute writes. It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
+FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. The lab also reports the percentage of gaps longer than 1.5 times the middle baseline interval (the upper middle for even counts). This is a diagnostic threshold chosen for the lab. It cannot count physical frames dropped by a display. JS measures mean time spent updating the scene, including SVG attribute writes and the animation callbacks for [HTML tracking](#liquid-gooey). It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
 
 ### Three renderers, 20 December 2026
 
@@ -101,3 +101,34 @@ Run `node tests/competitors.mjs 30 1 4` for a 30 × 30 grid at device scale 1 ov
 On 20 December 2026 headless Windows Chrome 159 rendered 900 pairs at 4800 × 2400. Median callbacks per second across four rotated runs were 59.8 for Oozly grouped in 36 tiles, 51.0 for one Oozly path, 59.6 for gooey-react and 42.6 for the Codrops filter. The tiled version used more JS than one path (6.17 vs 4.82 ms). Its first run fell to 39.5 callbacks per second with 54 intervals over 25 ms. The following three runs had one such interval in total. gooey-react had five across all four runs. At 400 pairs the medians were all close to 60.
 
 These measurements support offering tiles for large surfaces. They do not show a reliable advantage over gooey-react or predict how a small interface will perform on a phone.
+
+## Liquid Gooey
+
+On 20 December 2026 the founder shared two Chrome runs from a Tecno Camon 30 4G (Helio G99). The 100-pair grid kept up with the browser in Oozly and slowed down in Liquid Gooey. Both kept up with the mixer. These runs used direct Oozly positions and Liquid Gooey’s observed HTML elements. The exact build was not recorded.
+
+| Scene | Renderer | Callbacks/s | p95 gap | Mean JS | Late gaps |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Grid, 100 pairs | Oozly, grouped | 59.9 | 16.8 ms | 1.22 ms | 0% |
+| Grid, 100 pairs | Liquid Gooey | 27.7 | 50.1 ms | 6.79 ms | 89% |
+| Mixer, 3 faders | Oozly | 60.1 | 16.8 ms | 0.60 ms | 0% |
+| Mixer, 3 faders | Liquid Gooey | 59.9 | 16.8 ms | 0.75 ms | 0% |
+
+The grid baseline was 59.8 callbacks/s and the late threshold was 25.0 ms. For the mixer they were 59.3 callbacks/s and 25.1 ms. The small difference around 60 in the mixer gives no evidence of a smoothness advantage. The grid measures the whole update strategy. These figures cannot isolate the cost of blur or predict performance for other devices or other Liquid Gooey modes.
+
+### Repeat the comparison
+
+- [Direct mixer](http://127.0.0.1:5174/#liquid) starts with Oozly receiving the positions from the animation. For the original grid comparison, switch to Grid, choose 100 pairs and enable grouping.
+- [Matched grid](http://127.0.0.1:5174/#tracked) starts with **Track HTML for both** enabled. Oozly DOM binds one path per pair and calls `refresh()` after moving the targets. Liquid Gooey uses one group. Both read the same moving boxes. The different grouping and drawing strategies still matter. The phone results above predate this option.
+- Repeat each run to reverse the order. Use the renderer buttons to inspect a common frame. The [browser test](tests/liquid.mjs) compares the position and size of every target at that frame within 0.1 CSS px in Chrome and WebKit.
+
+### What runs
+
+Checked 20 December 2026 against the [playground](https://libraries.dev/gooey), the [package documentation](https://github.com/Jakubantalik/Libraries.dev/tree/main/packages/liquid-gooey) and the source in `dist/index.js.map` from the [0.2.2 npm archive](https://registry.npmjs.org/liquid-gooey/-/liquid-gooey-0.2.2.tgz). The lab loads the released React package in a separate production bundle when the benchmark opens.
+
+- In `LiquidItem.tsx` and `GooeyItem.tsx`, the observed mode follows externally animated HTML. The lab uses this mode because the same driver moves every renderer. The separate mirrored mode can animate both an HTML wrapper and its SVG counterpart from supplied positions. This test does not cover that mode, optional motion effects or shadows.
+- In `Gooey.tsx` and `filter.tsx`, one SVG group draws a rectangle for each item behind the HTML. A Gaussian blur, alpha matrix (multiplier 18, offset −7) and composite create the shared silhouette. The [adapter](lab/liquid.js) scales the blur from 6 px at a 48 px diameter so small circles remain visible. Contrast stays at its default. Both HTML modes operate at the actual preview size because their measurements are in screen coordinates.
+- In `observer.ts`, one loop measures all targets before applying updates. It detects changes of at least 0.05 px in position or size. After 31 unchanged callbacks it pauses the loop and checks every 300 ms. When registering an item it measures all items registered so far. That repeated work happens during setup.
+
+In a desktop Chrome check at a 360 × 780 viewport, counting calls to `getBoundingClientRect()` on the 200 targets gave 20,100 synchronous reads during Liquid Gooey registration (1 + 2 + … + 200). Oozly DOM deferred its first reads to an animation frame. After waiting 1.5 seconds on a still preview, the next 1.05 seconds saw 600 target reads in Liquid Gooey and zero in Oozly DOM. These counts describe startup and idle behavior only. Neither period was part of the phone timing sample.
+
+The [driver](lab/stress.js) schedules its callback before the library observer. A [timer](lab/liquid-clock.js) injected only into the comparison bundle adds the library’s animation callback time to the preceding draw for each completed interval. Mounting, unrelated asynchronous work, later painting and GPU execution are outside the JS figure. A browser trace is needed to investigate where a slow interval went.

@@ -218,6 +218,12 @@
       <label class="batch"
         ><input type="checkbox" id="batch" checked />Group nearby pairs</label
       >
+      <label class="batch"
+        ><input type="checkbox" id="duel" />Only Oozly and Liquid Gooey</label
+      >
+      <label class="batch" hidden
+        ><input type="checkbox" id="tracked" />Track HTML for both</label
+      >
       <div id="grid-scene"></div>
       <section id="mixer" hidden aria-label="Simulated loop mixer">
         <div class="tape">
@@ -246,10 +252,10 @@
       <div id="progress" role="status"></div>
 
       <div id="results"></div>
-      <p>
-        FPS counts callbacks. Late gaps exceed 1.5 times the typical interval.
-        JS includes SVG updates. Each run uses the same motion. gooey-react uses
-        its default filter without React re-renders.
+      <p id="timing-help">
+        Liquid Gooey 0.2.2 tracks HTML. Oozly uses coordinates unless you select
+        HTML tracking. JS includes both renderers’ frame callbacks. Late gaps
+        exceed 1.5 times the typical browser interval.
       </p>
     </dialog>
     <dialog id="fallback">

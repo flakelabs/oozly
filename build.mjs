@@ -19,7 +19,7 @@ await build({
   ...base,
   entryPoints: ["lab/main.js"],
   outfile: "public/main.js",
-  // The lab times the published SVG effect without shipping a React runtime.
+  // gooey-react only needs static markup.
   define: {
     GOOEY_WRAPPER: JSON.stringify(
       renderToStaticMarkup(createElement(gooey.default)),
@@ -50,3 +50,20 @@ for (const [pkg, file, name] of [
     "public/" + name + "-LICENSE.txt",
   );
 }
+
+const licenses = await Promise.all(
+  ["liquid-gooey", "react", "react-dom", "scheduler"].map(
+    async (pkg) =>
+      pkg + "\n" + (await readFile("node_modules/" + pkg + "/LICENSE", "utf8")),
+  ),
+);
+await build({
+  ...base,
+  entryPoints: ["lab/liquid.js"],
+  inject: ["lab/liquid-clock.js"],
+  format: "iife",
+  globalName: "OozlyLiquidLab",
+  define: { "process.env.NODE_ENV": '"production"' },
+  outfile: "public/liquid.js",
+  banner: { js: "/*!\n" + licenses.join("\n") + "*/" },
+});

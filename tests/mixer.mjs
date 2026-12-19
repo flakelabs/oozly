@@ -47,7 +47,18 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await $("#gooey-react").count(), 1);
     assert.equal(await range.inputValue(), "68");
     await page.screenshot({ path: "coverage/" + engine.name() + "-goo.png" });
+    await $("#preview-mode").selectOption("4");
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[data-gooey-svg] rect")?.width.baseVal.value >
+        0,
+    );
+    assert.equal(await $("[data-gooey-svg] rect").count(), 6);
+    await page.screenshot({
+      path: "coverage/" + engine.name() + "-liquid.png",
+    });
     await $("#preview-mode").selectOption("3");
+    assert.equal(await $("[data-gooey-svg]").count(), 0);
     assert.equal(await $("#stress [filter]").count(), 3);
     await page.setViewportSize({ width: 320, height: 640 });
     await check();
@@ -58,7 +69,7 @@ for (const engine of [chromium, webkit]) {
       await page.waitForFunction(
         () => !document.querySelector("#run").disabled,
       );
-      assert.equal(await $("#results td").count(), 16);
+      assert.equal(await $("#results td").count(), 20);
       assert(!(await $("#mixer").evaluate((el) => el.inert)));
       await page.screenshot({
         path: "coverage/mix-results.png",

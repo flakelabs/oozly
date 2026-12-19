@@ -967,7 +967,8 @@ kbd {
   margin-top: 10px;
   cursor: pointer;
 }
-#batch {
+.batch input {
+  flex: none;
   width: 18px;
   height: 18px;
 }
@@ -1250,5 +1251,19 @@ kbd {
   }
   #bench-controls select {
     padding: 0 2px;
+  }
+}
+
+.liquid-mount {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+@media (max-width: 400px) {
+  #results tbody button {
+    padding-inline: 2px;
+  }
+  #preview-mode {
+    min-width: 0;
   }
 }

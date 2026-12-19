@@ -34,8 +34,9 @@ try {
     "gooey-react",
     "Shared blur",
     "Per-pair blur",
+    "Liquid Gooey",
   ]);
-  assert.equal(await $("#results td").count(), 16);
+  assert.equal(await $("#results td").count(), 20);
   assert.match(await $("#progress").innerText(), /Late gaps exceed [0-9.]+ ms/);
   for (const value of await $("#results td").allTextContents())
     assert(Number.isFinite(Number(value)));
@@ -65,6 +66,12 @@ try {
   await names.nth(3).tap();
   assert.equal(await $("#stress [filter]").count(), 100);
   assert.deepEqual(await positions(), first);
+  await names.nth(4).tap();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("[data-gooey-svg] rect")?.width.baseVal.value > 0,
+  );
+  assert.equal(await $("[data-gooey-svg] rect").count(), 200);
   await names.nth(0).tap();
   assert.equal(await $("#stress path").count(), 1);
   await $("#pairs").selectOption("900");
@@ -89,21 +96,21 @@ try {
   // with gooey-react. Exactly 1.5 times the baseline should not count as late.
   const percentages = await page.evaluate(() => {
     const original = window.requestAnimationFrame;
-    let next;
+    let queue = [];
     window.requestAnimationFrame = (fn) => {
-      next = fn;
+      queue.push(fn);
       return 1;
     };
     try {
       document.querySelector("#bench").click();
       document.querySelector("#run").click();
       let t = 0;
-      for (let i = 0; next && i < 1000; i++) {
-        const callback = next;
-        next = undefined;
+      for (let i = 0; queue.length && i < 1000; i++) {
+        const current = queue;
+        queue = [];
         const mode = document.querySelector("tr.running th")?.textContent;
         t += mode === "Shared blur" ? 24 : mode === "Per-pair blur" ? 32 : 16;
-        callback(t);
+        for (const callback of current) callback(t);
       }
       return Array.from(
         document.querySelectorAll("#results tr td:last-child"),
@@ -113,7 +120,7 @@ try {
       window.requestAnimationFrame = original;
     }
   });
-  assert.deepEqual(percentages, ["0.0", "0.0", "0.0", "100.0"]);
+  assert.deepEqual(percentages, ["0.0", "0.0", "0.0", "100.0", "0.0"]);
   assert.deepEqual(errors, []);
   console.log(
     "Wi-Fi benchmark link, grouping, results and cancellation passed",

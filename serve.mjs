@@ -11,6 +11,7 @@ const files = new Map([
   ["/", "text/html"],
   ["/index.html", "text/html"],
   ["/main.js", "text/javascript"],
+  ["/liquid.js", "text/javascript"],
   ["/style.css", "text/css"],
   ["/geist.woff2", "font/woff2"],
   ["/mono.woff2", "font/woff2"],
