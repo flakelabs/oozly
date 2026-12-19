@@ -70,3 +70,28 @@ Each browser ran the older, batched, batched and older adapters in that order. E
 | WebKit 27.2 | 36.23, 35.99 | 11.80, 5.56 | 75, 70 | 195, 65 |
 
 The adapter went from 80 callbacks and 240 rectangle reads per frame to one callback and 161 reads. Both versions still wrote all 80 moving paths. Chrome showed lower update cost at similar frame timing. WebKit showed fewer gaps over 25 ms but a worse p95 in one run. These results do not establish a consistent improvement in frame pacing.
+
+## Published filter comparison
+
+Checked 20 December 2026. The [comparison script](tests/competitors.mjs) renders the default wrapper from [gooey-react 1.1.0](https://www.npmjs.com/package/gooey-react/v/1.1.0) once with React server rendering. It also recreates the filter in [Creative Gooey Effects](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/) by Lucas Bebber, including the final composite. Each filter covers the whole grid. Oozly uses one grouped path. All three update SVG attributes directly, with no React work in the timed loop. The timings apply only to this scene.
+
+Use a fresh directory under the ignored `coverage` folder after the project's normal setup. The commands below use npm and tar. The package stays outside the app and its dependencies.
+
+```sh
+node -e "require('node:fs').mkdirSync('coverage/goo', {recursive:true})"
+npm pack gooey-react@1.1.0 --ignore-scripts --pack-destination coverage/goo
+tar -xf coverage/goo/gooey-react-1.1.0.tgz -C coverage/goo package/dist-cjs/index.js package/package.json
+node tests/competitors.mjs
+```
+
+The scene uses 100 moving pairs of 48 px circles in a 1600 × 800 viewport. In a denser trial, some filtered shapes joined neighboring pairs. We increased the spacing for all three methods and checked the rendered shapes. The contours and break distances still differ. Each renderer runs for three seconds with the first 400 ms excluded. The starting renderer rotates each round. The script logs intervals over 25 ms as a diagnostic for this roughly 60 Hz run.
+
+Headless desktop Chrome 159.0.8154.59 on Windows. The table gives the median of three runs per method. The last column counts all measured intervals across the three runs.
+
+| Method | Callbacks/s | p95 interval | Mean JS + SVG updates | Gaps over 25 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Oozly | 60.0 | 17.0 ms | 0.71 ms | 0 of 470 |
+| gooey-react | 60.0 | 17.0 ms | 0.47 ms | 1 of 469 |
+| Codrops recipe | 60.0 | 17.0 ms | 0.50 ms | 0 of 471 |
+
+These results show a tie in typical callback timing. One isolated late gap is too little evidence to rank smoothness. Both filters used less JS time. The timer excludes later painting and GPU work. The phone test used different filters and smaller shapes.

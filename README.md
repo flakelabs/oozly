@@ -29,6 +29,10 @@ Oozly and shared blur kept pace with the browser. Shared blur used less JavaScri
 
 These numbers describe one run of the optimized equal-circle renderer. Rounded rectangles use a different solver. See [how the benchmark works](NOTES.md#timing-method) for test conditions and limits.
 
+### Published effects on desktop
+
+With 100 pairs of 48 px circles in desktop Chrome, Oozly, gooey-react and the Codrops filter recipe all reached a median of 60.0 callbacks per second with a 17.0 ms p95 interval. Both filters used less JavaScript. [Reproduce the comparison](NOTES.md#published-filter-comparison).
+
 ## Shapes and filters
 
 Oozly supports rounded rectangles, pills and circles. Set the distance where the shapes separate and use a smaller gap to bring them back together. The resulting SVG path can carry a continuous border or clip content.
