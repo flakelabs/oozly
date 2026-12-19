@@ -153,6 +153,8 @@ tracked.onchange = duel.onchange = pairs.onchange = batch.onchange = reset;
 picker.onchange = () => preview();
 openBenchmark();
 
+// Keep the same yardstick if callback cadence changes after the baseline.
+const slowGapMs = 25;
 const avg = (values) => values.reduce((sum, x) => sum + x, 0) / values.length;
 function measure(duration, warmup, setup, done, extra) {
   extra?.();
@@ -176,17 +178,13 @@ function measure(duration, warmup, setup, done, extra) {
       drawCost = performance.now() - now;
       return;
     }
-    if (gaps.length < 5) {
-      stop();
-      reset();
-      status.textContent = "Too few frames. Close other tasks and try again.";
-      return;
-    }
+
     gaps.sort((a, b) => a - b);
     done({
       gaps,
       fps: 1000 / avg(gaps),
-      p95: gaps[Math.ceil(gaps.length * 0.95) - 1],
+      // With fewer than 20 samples, nearest-rank p95 is just the maximum.
+      p95: gaps.length >= 20 ? gaps[Math.ceil(gaps.length * 0.95) - 1] : null,
       js: avg(times),
     });
   }
@@ -206,7 +204,7 @@ run.onclick = () => {
   lock(true);
   status.textContent = "Measuring browser timing…";
   results.innerHTML =
-    "<table><thead><tr><th>Renderer</th><th>FPS</th><th>p95<small>ms</small></th><th>JS<small>ms</small></th><th>Late<small>%</small></th></tr></thead><tbody>" +
+    "<table><thead><tr><th>Renderer</th><th>FPS</th><th>p95<small>ms</small></th><th>JS<small>ms</small></th><th>Slow<small>%</small></th></tr></thead><tbody>" +
     ids
       .map((id) => title(id))
       .map(
@@ -225,7 +223,14 @@ run.onclick = () => {
     0,
     () => () => {},
     ({ fps, gaps }) => {
-      const late = 1.5 * gaps[Math.floor(gaps.length / 2)];
+      if (gaps.length < 5) {
+        stop();
+        reset();
+        status.textContent =
+          "Too few baseline samples. Close other tasks and try again.";
+        return;
+      }
+      const warnings = [];
       const base = "Browser baseline " + fps.toFixed(1) + " fps";
       function next() {
         const mode = order.shift();
@@ -247,9 +252,12 @@ run.onclick = () => {
           preview(ids[0]);
           status.textContent =
             base +
-            ". Late gaps exceed " +
-            late.toFixed(1) +
-            " ms. Select a renderer to compare shapes.";
+            ". Slow gaps exceed " +
+            slowGapMs +
+            " ms. " +
+            (warnings.length
+              ? warnings.join(" ")
+              : "Select a renderer to compare shapes.");
 
           run.textContent = "Run again";
           results.scrollIntoView({ block: "nearest" });
@@ -264,14 +272,27 @@ run.onclick = () => {
           () => makeRenderer(mode, n, grouped),
           (stats) => {
             row.classList.remove("running");
-            const cells = row.cells;
-            cells[1].textContent = stats.fps.toFixed(1);
-            cells[2].textContent = stats.p95.toFixed(1);
-            cells[3].textContent = stats.js.toFixed(2);
-            const delays = stats.gaps.filter((gap) => gap > late).length;
-            cells[4].textContent = ((100 * delays) / stats.gaps.length).toFixed(
-              1,
-            );
+            const count = stats.gaps.length;
+            if (count < 20) {
+              const reason =
+                count < 5 ? "too few for results" : "too few for p95";
+              warnings.push(
+                title(mode) +
+                  " recorded " +
+                  count +
+                  (count === 1 ? " gap, " : " gaps, ") +
+                  reason +
+                  ".",
+              );
+            }
+            if (count >= 5) {
+              const cells = row.cells;
+              cells[1].textContent = stats.fps.toFixed(1);
+              cells[2].textContent = stats.p95?.toFixed(1) ?? "–";
+              cells[3].textContent = stats.js.toFixed(2);
+              const slow = stats.gaps.filter((gap) => gap > slowGapMs).length;
+              cells[4].textContent = ((100 * slow) / count).toFixed(1);
+            }
             next();
           },
           mode === liquidMode || mode === trackedMode

@@ -21,7 +21,7 @@ The lab samples browser callbacks for one second before animation. It then runs 
 
 The grid uses radius-10 circles and a break distance of 10 SVG units. The original 100-pair grid used a single path. The current grid can group nearby pairs in 800 × 400 tiles. Direct Oozly, gooey-react and the two custom blur renderers use a 2.4× logical grid scaled to the preview so the 12 px gooey-react filter has enough coverage. Earlier measurements predate this change. Both custom blur runs use standard deviation 4, an alpha multiplier of 20 and offset −8. The mixer switches to 48 px rounded controls with standard deviation 9.6 for those two runs. The gooey-react wrapper uses its own defaults in both scenes. The exact silhouettes and separation points differ.
 
-FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. The lab also reports the percentage of gaps longer than 1.5 times the middle baseline interval (the upper middle for even counts). This is a diagnostic threshold chosen for the lab. It cannot count physical frames dropped by a display. JS measures mean time spent updating the scene, including SVG attribute writes and the animation callbacks for [HTML tracking](#liquid-gooey). It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
+FPS is 1,000 divided by the average callback interval in milliseconds. The p95 value is the interval that 95% of measured callbacks met or beat. The lab hides p95 below 20 gaps, where it would equal the maximum. It withholds all numbers for a renderer below five gaps. **Slow** counts the percentage of gaps over 25 ms for every renderer. This fixed threshold highlights long gaps but can miss smaller delays on faster displays. Earlier runs labeled **Late** used 1.5 times the middle baseline interval (the upper middle for even counts). Neither measure counts physical frames dropped by a display. JS measures mean time spent updating the scene, including SVG attribute writes and the animation callbacks for [HTML tracking](#liquid-gooey). It excludes subsequent painting and GPU work. Use a [browser performance recording](https://developer.chrome.com/docs/devtools/performance/reference) to investigate rendering costs.
 
 ### Three renderers, 20 December 2026
 
@@ -114,6 +114,20 @@ On 20 December 2026 the founder shared two Chrome runs from a Tecno Camon 30 4G 
 | Mixer, 3 faders | Liquid Gooey | 59.9 | 16.8 ms | 0.75 ms | 0% |
 
 The grid baseline was 59.8 callbacks/s and the late threshold was 25.0 ms. For the mixer they were 59.3 callbacks/s and 25.1 ms. The small difference around 60 in the mixer gives no evidence of a smoothness advantage. The grid measures the whole update strategy. These figures cannot isolate the cost of blur or predict performance for other devices or other Liquid Gooey modes.
+
+### Both libraries tracking HTML
+
+In three follow-up Chrome screenshots from the same phone on 20 December 2026, the grid shows **Track HTML for both** enabled. The mixer row is labeled **Oozly DOM**. Both libraries followed HTML targets in each scene. These were single runs. The phone build and order were not recorded.
+
+| Scene | Browser baseline | Oozly DOM callbacks/s | Liquid Gooey callbacks/s | Oozly DOM mean JS | Liquid Gooey mean JS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Grid, 225 pairs | 59.8 | 87.6 | 10.4 | 4.16 ms | 19.30 ms |
+| Grid, 900 pairs | 59.4 | 35.2 | 1.9 | 15.98 ms | 69.57 ms |
+| Mixer, 3 faders | 79.3 | 59.9 | 59.9 | 2.02 ms | 1.77 ms |
+
+Oozly DOM maintained a higher callback rate on both grids. At 225 pairs its p95 gap was 11.2 ms, consistent with callbacks arriving faster than during the baseline. The baseline is a short sample, not a cap. At 900 pairs Oozly DOM’s p95 reached 41.9 ms and neither renderer held 60 callbacks/s. Liquid Gooey recorded too few intervals at 1.9 callbacks/s for a useful p95 estimate.
+
+Both mixer p95 gaps were 16.8 ms. The old 16.7 ms cutoff flagged 88.5% and 86.6% of gaps as late, even though that cutoff was about one normal 60 Hz interval. The screenshots cannot tell us why the callback rate changed or how many frames the screen presented. Recomputing the percentage over 25 ms would require the individual timings.
 
 ### Repeat the comparison
 

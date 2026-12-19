@@ -68,7 +68,7 @@ Open the [two-renderer mixer](http://127.0.0.1:5174/#liquid) and press **Compare
 - With **Track HTML for both** on, Oozly DOM and Liquid Gooey each measure the same moving HTML boxes.
 - With it off, Oozly gets the positions directly and can combine nearby pairs. Liquid Gooey still measures the elements. Use this comparison if your app already knows where everything is.
 
-On one Android phone the direct approach held close to 60 callbacks per second with 100 pairs while Liquid Gooey reached 27.7. Both kept up with the three-fader mixer. [Read the method and limitations](NOTES.md#liquid-gooey).
+With HTML tracking enabled for both libraries, Oozly DOM sustained a higher callback rate in [two grid runs on one Android phone](NOTES.md#both-libraries-tracking-html). Both reached 59.9 callbacks per second in the three-fader mixer. [Read the method and limitations](NOTES.md#liquid-gooey).
 
 ## Use a path
 

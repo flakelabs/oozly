@@ -254,8 +254,9 @@
       <div id="results"></div>
       <p id="timing-help">
         Liquid Gooey 0.2.2 tracks HTML. Oozly uses coordinates unless you select
-        HTML tracking. JS includes both renderers’ frame callbacks. Late gaps
-        exceed 1.5 times the typical browser interval.
+        HTML tracking. JS includes both renderers’ frame callbacks. FPS counts
+        browser callbacks. Slow shows the share of long gaps between callbacks.
+        The screen may refresh at a different rate.
       </p>
     </dialog>
     <dialog id="fallback">

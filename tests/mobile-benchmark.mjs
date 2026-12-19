@@ -37,7 +37,7 @@ try {
     "Liquid Gooey",
   ]);
   assert.equal(await $("#results td").count(), 20);
-  assert.match(await $("#progress").innerText(), /Late gaps exceed [0-9.]+ ms/);
+  assert.match(await $("#progress").innerText(), /Slow gaps exceed 25 ms/);
   for (const value of await $("#results td").allTextContents())
     assert(Number.isFinite(Number(value)));
   assert(
@@ -92,9 +92,9 @@ try {
   await $("#benchmark form button").tap();
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   assert.equal(await $("#stress path").count(), 0);
-  // Feed the meter known callback gaps. The next completed run starts
-  // with gooey-react. Exactly 1.5 times the baseline should not count as late.
-  const percentages = await page.evaluate(() => {
+  // A 90 Hz baseline followed by 60 Hz callbacks must not label smooth
+  // intervals slow. Probe the exact 25 ms boundary and sparse runs too.
+  const { percentages, sparse, warning } = await page.evaluate(() => {
     const original = window.requestAnimationFrame;
     let queue = [];
     window.requestAnimationFrame = (fn) => {
@@ -103,24 +103,46 @@ try {
     };
     try {
       document.querySelector("#bench").click();
-      document.querySelector("#run").click();
-      let t = 0;
-      for (let i = 0; queue.length && i < 1000; i++) {
-        const current = queue;
-        queue = [];
-        const mode = document.querySelector("tr.running th")?.textContent;
-        t += mode === "Shared blur" ? 24 : mode === "Per-pair blur" ? 32 : 16;
-        for (const callback of current) callback(t);
+      function replay(durations) {
+        document.querySelector("#run").click();
+        let t = 0;
+        for (let i = 0; queue.length && i < 1500; i++) {
+          const current = queue;
+          queue = [];
+          const mode = document.querySelector("tr.running th")?.textContent;
+          // Integer baseline approximates 90 Hz. Use integral timestamps at
+          // the exact boundary to avoid floating point rounding artifacts.
+          t += mode ? (durations[mode] ?? 17) : 11;
+          for (const callback of current) callback(t);
+        }
+        return Array.from(
+          document.querySelectorAll("#results tbody tr"),
+          (row) =>
+            Array.from(row.querySelectorAll("td"), (td) => td.textContent),
+        );
       }
-      return Array.from(
-        document.querySelectorAll("#results tr td:last-child"),
-        (td) => td.textContent,
-      );
+      const percentages = replay({
+        "Shared blur": 25,
+        "Per-pair blur": 26,
+      }).map((row) => row[3]);
+      const sparse = replay({ "Shared blur": 500, "Per-pair blur": 1000 });
+      return {
+        percentages,
+        sparse,
+        warning: document.querySelector("#progress").textContent,
+      };
     } finally {
       window.requestAnimationFrame = original;
     }
   });
   assert.deepEqual(percentages, ["0.0", "0.0", "0.0", "100.0", "0.0"]);
+  assert.equal(sparse[0][1], "17.0");
+  assert.equal(sparse[2][0], "2.0");
+  assert.equal(sparse[2][1], "–");
+  assert.equal(sparse[2][3], "100.0");
+  assert.deepEqual(sparse[3], ["–", "–", "–", "–"]);
+  assert.match(warning, /6 gaps, too few for p95/);
+  assert.match(warning, /3 gaps, too few for results/);
   assert.deepEqual(errors, []);
   console.log(
     "Wi-Fi benchmark link, grouping, results and cancellation passed",
