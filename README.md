@@ -78,7 +78,7 @@ path.setAttribute('d', connect(bar, button, { distance: 42, tension: 0.6 }))
 - Use `pair()` once per animated pair. Call the returned function with the same arguments as `solve`. It joins below 75% of the break distance and returns a one-frame `snapped` flag when it separates. The defaults are design choices. Higher tension broadens the join.
 - For movement, `step(state, target, seconds, spring)` updates a mutable object with `value` and `velocity`. It returns whether the spring is moving. A `scheduler(draw)` starts with `wake()` and keeps requesting frames while draw returns true. Call `stop()` on teardown.
 - In React, import `OozlyPath` from `./dist/react/index.js` and place it inside an SVG. Supply `first`, `second`, optional `options` and ordinary SVG path props.
-- With existing HTML, import `bind` from `./dist/dom.js` and call `bind(path, firstElement, secondElement, { radii: [32, 32] })`. Use a borderless, unscaled SVG without a viewBox or intermediate transforms. It observes resize and scroll. Call `refresh()` after a position change or bracket a CSS animation with `track(true)` and `track(false)`. Call `destroy()` when removing the elements.
+- With existing HTML, import `bind` from `./dist/dom.js` and call `bind(path, firstElement, secondElement, { radii: [32, 32] })`. Use a borderless, unscaled SVG without a viewBox or intermediate transforms. It observes resize and scroll. Active bindings share one animation callback and read all positions before writing any paths. When everything scrolls together, the adapter reuses the previous geometry. Call `refresh()` after a position change or bracket a CSS animation with `track(true)` and `track(false)`. Call `destroy()` when removing the elements.
 
 ## Repeated circles
 
@@ -105,6 +105,7 @@ The cursor and dock combine overlapping filled pairs. The Actions panel has its 
 - `npm test` runs TypeScript, the production build and regression tests. It also checks the generated previews. Run `npm run artwork` to refresh them.
 - `npm run check` checks source formatting. There is no separate lint configuration.
 - `npm run browser` requires installed Chrome and Playwright WebKit. Install the latter with `npx playwright install webkit`. Tests cover input, idle scheduling, responsive sizes, reduced motion, copy fallback, SVG decoding and DOM cleanup.
+- `node tests/bindings.mjs 1ec7b30` compares the [batched DOM adapter](NOTES.md#dom-binding-replay) with the previous implementation.
 - `node tests/stress.mjs` runs the optional 10 and 100 pair benchmarks sequentially in Chrome and WebKit.
 - `npm run profile` compares the plain stage with a dotted background on the same WebKit replay. Use `node tests/profile.mjs --chrome` for Chrome.
 

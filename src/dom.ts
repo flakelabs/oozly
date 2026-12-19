@@ -1,10 +1,51 @@
-﻿import { pair } from "./engine/motion.js";
-import { scheduler } from "./engine/motion.js";
+﻿import { pair, scheduler } from "./engine/motion.js";
 import type { Box, Options } from "./engine/geometry.js";
 
 export type BindingOptions = Options & { radii: [number, number] };
-// Use an unscaled SVG without a viewBox in the same coordinate system
-// as the elements. Measure all three rectangles before changing the path.
+// A write to an SVG path can invalidate layout for subsequent DOM reads.
+// Measure the entire frame first, including shared roots just once.
+type Job = { measure(): void; paint(): void };
+const pending = new Set<Job>();
+const bounds = new Map<Element, DOMRect>();
+function rect(node: Element) {
+  let value = bounds.get(node);
+  if (!value) {
+    value = node.getBoundingClientRect();
+    bounds.set(node, value);
+  }
+  return value;
+}
+const loop = scheduler(() => {
+  const jobs = Array.from(pending);
+  pending.clear();
+  for (const [i, job] of jobs.entries()) {
+    try {
+      job.measure();
+    } catch (error) {
+      // A bad option on one binding must not stop the other animations.
+      delete jobs[i];
+      queueMicrotask(() => {
+        throw error;
+      });
+    }
+  }
+  bounds.clear();
+  jobs.forEach((job) => job.paint());
+  return pending.size > 0;
+});
+
+function same(a: Box | undefined, b: Box) {
+  return (
+    a &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.radius === b.radius
+  );
+}
+
+// Use an unscaled SVG without a viewBox in the same coordinate system.
 export function bind(
   path: SVGPathElement,
   first: HTMLElement,
@@ -13,34 +54,57 @@ export function bind(
 ) {
   const svg = path.ownerSVGElement;
   if (!svg) throw Error("Mount the path inside an SVG first");
-  const read = pair();
+  const solve = pair();
   let tracking = false,
-    disposed = false;
-  function draw() {
-    if (disposed) return false;
-    const origin = svg!.getBoundingClientRect(),
-      a = first.getBoundingClientRect(),
-      b = second.getBoundingClientRect();
-    function box(r: DOMRect, radius: number): Box {
-      return {
-        x: r.left - origin.left,
-        y: r.top - origin.top,
-        width: r.width,
-        height: r.height,
-        radius,
-      };
-    }
-    const d =
-      a.width && a.height && b.width && b.height
-        ? read(box(a, options.radii[0]), box(b, options.radii[1]), options).path
-        : "";
-    if (path.getAttribute("d") !== d) path.setAttribute("d", d);
-    return tracking;
-  }
-  const loop = scheduler(draw);
-  const refresh = () => {
-    if (!disposed) loop.wake();
+    disposed = false,
+    previousA: Box | undefined,
+    previousB: Box | undefined,
+    distance: number | undefined,
+    tension: number | undefined,
+    d = "";
+  const job: Job = {
+    measure() {
+      const origin = rect(svg!);
+      function box(r: DOMRect, radius: number): Box {
+        return {
+          x: r.left - origin.left,
+          y: r.top - origin.top,
+          width: r.width,
+          height: r.height,
+          radius,
+        };
+      }
+      const a = box(rect(first), options.radii[0]),
+        b = box(rect(second), options.radii[1]);
+      // A page scroll can move the SVG and both controls by the same amount.
+      if (
+        same(previousA, a) &&
+        same(previousB, b) &&
+        distance === options.distance &&
+        tension === options.tension
+      )
+        return;
+      d =
+        a.width && a.height && b.width && b.height
+          ? solve(a, b, options).path
+          : "";
+      previousA = a;
+      previousB = b;
+      distance = options.distance;
+      tension = options.tension;
+    },
+    paint() {
+      if (disposed) return;
+      if (path.getAttribute("d") !== d) path.setAttribute("d", d);
+      if (tracking) pending.add(job);
+    },
   };
+  const refresh = () => {
+    if (disposed) return;
+    pending.add(job);
+    loop.wake();
+  };
+
   const observer = new ResizeObserver(refresh);
   for (const node of [svg, first, second])
     observer.observe(node, { box: "border-box" });
@@ -55,7 +119,8 @@ export function bind(
     },
     destroy() {
       disposed = true;
-      loop.stop();
+      pending.delete(job);
+      if (!pending.size) loop.stop();
       observer.disconnect();
       window.removeEventListener("resize", refresh);
       window.removeEventListener("scroll", refresh, true);

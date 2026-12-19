@@ -57,3 +57,16 @@ On desktop with the same viewport and 100 pairs, the previous build averaged 1.2
 Compared the previous and grouped output using 100 positions spanning overlap through separation at 900 by 600 pixels. Rasterization changed three pixels in Chrome and 3,509 in WebKit, of which two changed by at least ten grayscale levels in WebKit. The ungrouped fast path matched Chrome exactly and changed five pixels in WebKit. Geometric regression checks compare control points within 0.000101 SVG units across 4,509 samples.
 
 The [Camon 30 specifications](https://www.tecno-mobile.com/iq-en/phones/tech-specs/techspecs/camon-30/) list a 120 Hz display. [Android refresh policy](https://source.android.com/docs/core/graphics/multiple-refresh-rate) describes the Battery Saver limit. [Animation callbacks](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) depend on browser scheduling. The one-second browser baseline does not measure physical panel refresh. Checked 20 December 2026.
+
+## DOM binding replay
+
+On 20 December 2026, `node tests/bindings.mjs 1ec7b30` replayed 80 pairs of absolutely positioned buttons sharing one SVG in a 1024 × 640 desktop viewport. Each pair had a 52 × 28 pill and a 28 × 28 button. One moved horizontally each frame. This isolates the DOM adapter change by using the same geometry code with both adapters. It differs from the lab’s equal-circle test and does not compare filters.
+
+Each browser ran the older, batched, batched and older adapters in that order. Each run counted 90 intervals after 15 warm-up frames. The script times Oozly’s callbacks including DOM measurements, path writes and any synchronous layout. Instrumentation adds overhead. It checks that the final paths match.
+
+| Headless browser on Windows | Mean ms per frame, older | Mean ms per frame, batched | p95 interval ms, older | p95 interval ms, batched |
+| --- | ---: | ---: | ---: | ---: |
+| Chrome 159 | 6.37, 6.47 | 3.03, 3.25 | 17.1, 17.0 | 17.1, 16.8 |
+| WebKit 27.2 | 36.23, 35.99 | 11.80, 5.56 | 75, 70 | 195, 65 |
+
+The adapter went from 80 callbacks and 240 rectangle reads per frame to one callback and 161 reads. Both versions still wrote all 80 moving paths. Chrome showed lower update cost at similar frame timing. WebKit showed fewer gaps over 25 ms but a worse p95 in one run. These results do not establish a consistent improvement in frame pacing.
