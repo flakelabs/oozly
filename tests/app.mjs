@@ -39,7 +39,14 @@ for (const engine of [chromium, webkit]) {
         (dark) => document.documentElement.classList.toggle("dark", dark),
         width === 320 || width === 360,
       );
-      await page.waitForTimeout(300);
+      // Wait for the resize observer to commit the new dock geometry.
+      await page.waitForFunction(() => {
+        const workspace = document.querySelector("#workspace");
+        return (
+          workspace.querySelector(".iq-dock")?.offsetWidth ===
+          Math.min(workspace.clientWidth - 24, 330)
+        );
+      });
       assert(
         await $("#benchmark").evaluate(
           (el) => el.scrollWidth <= el.clientWidth,

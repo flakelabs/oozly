@@ -2,21 +2,40 @@ import { frameStats } from "../lab/timing.js";
 import { chromium, webkit } from "playwright";
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { dirname, relative } from "node:path";
 import assert from "node:assert/strict";
 
 // Run with a git revision to replay the same DOM workload against an earlier adapter.
 const before = process.argv[2];
 const scripts = new Map();
 for (const revision of before ? [before, "working"] : ["working"]) {
-  const contents =
-    revision === "working"
-      ? readFileSync("src/dom.ts", "utf8")
-      : execFileSync("git", ["show", revision + ":src/dom.ts"], {
-          encoding: "utf8",
-        });
+  // Include the solver from that revision as well as its DOM adapter.
   const bundle = await build({
-    stdin: { contents, loader: "ts", resolveDir: process.cwd() + "/src" },
+    entryPoints: ["src/dom.ts"],
+    plugins:
+      revision === "working"
+        ? []
+        : [
+            {
+              name: "revision",
+              setup(build) {
+                build.onLoad({ filter: /\.ts$/ }, ({ path }) => ({
+                  contents: execFileSync(
+                    "git",
+                    [
+                      "show",
+                      revision +
+                        ":" +
+                        relative(process.cwd(), path).replaceAll("\\", "/"),
+                    ],
+                    { encoding: "utf8" },
+                  ),
+                  loader: "ts",
+                  resolveDir: dirname(path),
+                }));
+              },
+            },
+          ],
     bundle: true,
     minify: true,
     write: false,
