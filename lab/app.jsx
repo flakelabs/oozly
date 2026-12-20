@@ -8,6 +8,7 @@ import { seed, people, projects, projectIcon } from "./catalog.js";
 
 const Goo = gooey.default;
 const glyphs = {
+  plus: "M12 4v16M4 12h16",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
   sort: "M3 5h11M3 10h8M3 15h5M17 5v14m-4-4 4 4 4-4",
   done: "M4 12l5 5L20 6",
@@ -193,8 +194,7 @@ const Ticket = memo(function Ticket({ row, checked, selecting, act }) {
   );
 });
 
-function Thread({ item, act, mode, w, s, now }) {
-  const dx = pulse((now - s.pressed) / 380);
+function Thread({ item, act, s, now }) {
   return (
     <div
       className="iq-thread"
@@ -218,16 +218,6 @@ function Thread({ item, act, mode, w, s, now }) {
       >
         <h3>{item.title}</h3>
         <div className="iq-status">
-          <Pair
-            mode={mode}
-            h={36}
-            y={4}
-            a={108}
-            b={94}
-            gap={6 + 12 * dx}
-            x={8 - 6 * dx}
-            color="var(--ink)"
-          />
           <button onClick={() => act("assign", [item.id])}>
             <Icon name="person" />
             {item.mine ? "Unassign" : "Assign me"}
@@ -248,15 +238,6 @@ function Thread({ item, act, mode, w, s, now }) {
         ))}
       </div>
       <div className="iq-compose">
-        <Pair
-          mode={mode}
-          h={42}
-          a={w - 82}
-          gap={6 + 13 * dx}
-          y={3}
-          x={7 - 6 * dx}
-          color="var(--dot)"
-        />
         <input
           value={s.reply}
           aria-label="Write a reply"
@@ -287,7 +268,6 @@ const IssueList = memo(function IssueList({
   selecting,
   swipe,
   drag,
-  mode,
   act,
 }) {
   return (
@@ -296,15 +276,6 @@ const IssueList = memo(function IssueList({
         <div className="iq-slot" key={keys.get(row.id)} data-id={row.id}>
           {swipe === row.id && (
             <div className="iq-swipe">
-              <Pair
-                mode={mode}
-                y={32}
-                h={40}
-                x={38 - drag * 0.28}
-                a={40 + drag * 0.28}
-                gap={Math.min(24, 24 - drag * 0.18)}
-                color="var(--orange)"
-              />
               <Icon name="done" />
             </div>
           )}
@@ -336,17 +307,81 @@ const IssueList = memo(function IssueList({
   );
 });
 
+function NewIssue({ act }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      className="new-issue"
+      ref={ref}
+      aria-label="New issue"
+      onCancel={() => act("dismiss")}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          act("create", {
+            title: f.get("title").trim(),
+            project: Number(f.get("project")),
+            description: f.get("description").trim(),
+          });
+        }}
+      >
+        <h3>New issue</h3>
+        <label>
+          Title
+          <input
+            name="title"
+            autoFocus
+            required
+            pattern=".*\S.*"
+            maxLength={110}
+          />
+        </label>
+        <label>
+          Project
+          <select name="project">
+            {projects.map((p, i) => (
+              <option key={p} value={i}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Description
+          <textarea name="description" maxLength={1200} />
+        </label>
+        <div>
+          <button type="button" onClick={() => act("dismiss")}>
+            Cancel
+          </button>
+          <button type="submit">Create issue</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+function positions(s, now) {
+  return [
+    s.from + (s.tab - s.from) * ease((now - s.changed) / 280),
+    s.tail + (s.tab - s.tail) * ease((now - s.changed - 130) / 310),
+  ];
+}
 function Inbox({ mode, s, act, now, w }) {
-  const k = s.tab - s.from;
-  const lead = s.from + k * ease((now - s.changed) / 280),
-    trail = s.from + k * ease((now - s.changed - 130) / 310);
+  const [lead, trail] = positions(s, now);
   const tab = (w - 32) / 3,
     pill = tab - 6;
-  const kick = pulse((now - s.pressed) / 440);
+
   const selection = s.selected.size;
   const mark = selection > 0;
   const dock = Math.min(w - 24, 330);
-  const a = mark ? dock * 0.48 - 3 : dock * 0.62 - 3;
+  const a = (dock - 6) / 2;
   const g = 6 + 18 * pulse((now - s.dock) / 420);
   const item = s.issue;
   return (
@@ -364,22 +399,18 @@ function Inbox({ mode, s, act, now, w }) {
           ) : (
             <div className="iq-brand">
               <small>
-                <i /> Flake / Projects
+                <i /> Flake / Engineering
               </small>
               <strong>
-                Inbox <span>{s.rows.length}</span>
+                Issues <span>{s.rows.length}</span>
               </strong>
             </div>
           )}
           <div className="iq-tools">
-            <Pair
-              mode={mode}
-              h={38}
-              y={3}
-              gap={6 + 14 * kick}
-              x={8 - 7 * kick}
-              color="var(--ink)"
-            />
+            <button aria-label="New issue" onClick={() => act("new")}>
+              <Icon name="plus" />
+            </button>
+
             <button
               onClick={() => act("search")}
               aria-label={s.search ? "Close search" : "Search inbox"}
@@ -434,7 +465,6 @@ function Inbox({ mode, s, act, now, w }) {
           selecting={s.selecting}
           swipe={s.swipe}
           drag={s.drag}
-          mode={mode}
           act={act}
         />
         <div className="iq-float">
@@ -444,16 +474,21 @@ function Inbox({ mode, s, act, now, w }) {
               <button onClick={() => act("undo")}>Undo</button>
             </div>
           )}
-          <div className="iq-dock" style={{ width: dock }}>
-            <Pair
-              mode={mode}
-              h={46}
-              a={a}
-              b={dock - 6 - a}
-              gap={g}
-              x={-(g - 6) / 2}
-              y={4}
-            />
+          <div
+            className={mark ? "iq-dock selected" : "iq-dock"}
+            style={{ width: dock }}
+          >
+            {mark && (
+              <Pair
+                mode={mode}
+                h={46}
+                a={a}
+                b={dock - 6 - a}
+                gap={g}
+                x={-(g - 6) / 2}
+                y={4}
+              />
+            )}
             {mark ? (
               <>
                 <button
@@ -487,13 +522,14 @@ function Inbox({ mode, s, act, now, w }) {
           </div>
         </div>
       </div>
-      {item && <Thread {...{ item, act, mode, w, s, now }} />}
+      {s.creating && <NewIssue act={act} />}
+      {item && <Thread {...{ item, act, s, now }} />}
     </>
   );
 }
 // Each action is dispatched once even if the browser skips a callback.
 // Scroll and swipe positions depend on elapsed time, never callback count.
-const script = [
+const standard = [
   [420, "tab", 1],
   [940, "sort"],
   [1470, "tab", 0],
@@ -518,7 +554,13 @@ const script = [
   [8050, "tab", 2],
   [8550, "tab", 0],
 ];
-export function mountApp(host, mode, timed) {
+const rapid = Array.from({ length: 30 }, (_, i) => [
+  420 + 160 * i,
+  "tab",
+  [1, 2, 1, 0][i % 4],
+]);
+export function mountApp(host, mode, timed, workload = "app") {
+  const script = workload === "rapid" ? rapid : standard;
   const root = createRoot(host),
     reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let items = seed(),
@@ -544,6 +586,8 @@ export function mountApp(host, mode, timed) {
     sort: false,
     tab: 0,
     from: 0,
+    tail: 0,
+    creating: false,
     search: false,
     query: "",
     issue: null,
@@ -551,7 +595,6 @@ export function mountApp(host, mode, timed) {
     limit: 64,
     swipe: null,
     drag: 0,
-    pressed: -500,
     dock: -500,
     changed: -500,
     entered: -500,
@@ -592,6 +635,8 @@ export function mountApp(host, mode, timed) {
             people[row.owner].name,
           ].some((t) => t.toLowerCase().includes(q))),
     );
+    if (items.length > 800)
+      s.rows.sort((a, b) => Math.max(799, b.id) - Math.max(799, a.id));
     if (s.sort) s.rows.sort((a, b) => a.priority - b.priority || a.id - b.id);
     if (reset) {
       scroll = 0;
@@ -634,20 +679,47 @@ export function mountApp(host, mode, timed) {
     if (s.issue) s.issue = items[s.issue.id];
     s.selected = new Set();
     s.selecting = false;
-    s.dock = s.pressed = stamp();
+    s.dock = stamp();
     filter();
   }
   function change(key, value) {
     switch (key) {
+      case "new":
+        s.creating = true;
+        break;
+      case "dismiss":
+        s.creating = false;
+        break;
+      case "create": {
+        const id = items.length;
+        items.push({
+          id,
+          title: value.title,
+          project: value.project,
+          owner: 0,
+          code: "NEW-" + (id + 1),
+          comments: [
+            { text: value.description || "No description", person: 0 },
+          ],
+          priority: 2,
+          mine: true,
+          done: false,
+          age: "now",
+        });
+        s.creating = false;
+        s.search = false;
+        s.query = "";
+        s.sort = false;
+        change("tab", 0);
+        break;
+      }
       case "search":
         s.search = !s.search;
         s.query = "";
-        s.pressed = stamp();
         filter(true);
         break;
       case "sort":
         s.sort = !s.sort;
-        s.pressed = stamp();
         filter(true);
         break;
       case "query":
@@ -655,7 +727,7 @@ export function mountApp(host, mode, timed) {
         filter(true);
         break;
       case "tab":
-        s.from = s.tab;
+        [s.from, s.tail] = positions(s, now);
         s.tab = value;
         s.changed = stamp();
         filter(true);
@@ -708,7 +780,6 @@ export function mountApp(host, mode, timed) {
         items[row.id] = row;
         s.issue = row;
         s.reply = "";
-        s.pressed = stamp();
         filter();
         scrollReply = true;
         break;
@@ -770,6 +841,8 @@ export function mountApp(host, mode, timed) {
     change(key, value);
     until = now + (reduced.matches ? 0 : 460);
     paint();
+    if (key === "create" || key === "dismiss")
+      host.querySelector(".iq-tools button")?.focus({ preventScroll: true });
     if (
       key === "open" ||
       key === "first" ||
@@ -859,19 +932,19 @@ export function mountApp(host, mode, timed) {
         change(key, value);
       }
       now = time;
-      if (time >= 980 && time < 1470)
+      if (script === standard && time >= 980 && time < 1470)
         scroll = Math.round(684 * ease((time - 980) / 490));
-      if (time >= 1550 && time < 2050)
+      if (script === standard && time >= 1550 && time < 2050)
         scroll = Math.round(470 * ease((time - 1550) / 500));
       if (s.swipe !== null) s.drag = 118 * ease((time - 5570) / 560);
-      if (time >= 8130 && time < 8550)
+      if (script === standard && time >= 8130 && time < 8550)
         scroll = Math.round(348 * ease((time - 8130) / 420));
       // Scroll directly between UI changes. Commit the first settled
       // frame too, even if the browser skipped past the transition.
       const movingUntil = Math.max(
         s.changed + 440,
         s.dock + 420,
-        s.pressed + 440,
+
         s.entered + 260,
       );
       if (

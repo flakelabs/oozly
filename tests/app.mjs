@@ -61,6 +61,15 @@ for (const engine of [chromium, webkit]) {
         path: "coverage/" + engine.name() + "-app-" + width + ".png",
       });
     }
+    await button("New issue").tap();
+    await page.getByLabel("Title", { exact: true }).fill("Check offline sync");
+    await button("Create issue").tap();
+    assert.equal(
+      await $(".iq-content strong").first().innerText(),
+      "Check offline sync",
+    );
+    await $("#preview-mode").selectOption({ label: "Plain" });
+    await $("#preview-mode").selectOption({ label: "Oozly DOM" });
     // Keep the rendered page intact across full filter changes, while
     // the content and click targets follow the newly selected issues.
     const firstSlot = await $(".iq-slot").first().elementHandle();
@@ -71,7 +80,18 @@ for (const engine of [chromium, webkit]) {
           el === document.querySelector(".iq-slot") && el.dataset.id === "1",
       ),
     );
+    const targets = () =>
+      $(".iq-dock button").evaluateAll((buttons) =>
+        buttons.map((b) => [
+          b.offsetLeft,
+          b.offsetTop,
+          b.offsetWidth,
+          b.offsetHeight,
+        ]),
+      );
+    const resting = await targets();
     await button("Select PAY-952").tap();
+    assert.deepEqual(await targets(), resting);
     assert.equal(
       await $('[data-ticket="1"]').getAttribute("data-selected"),
       "true",
@@ -99,6 +119,7 @@ for (const engine of [chromium, webkit]) {
     await button("Open").tap();
     await button("Select IOS-953").tap();
     await button("Select PAY-952").tap();
+    assert.equal(await $(".iq-shape").count(), 4);
     await button("Done (2)").tap();
     assert.equal(await $('[data-ticket="0"]').count(), 0);
     await button("Undo").tap();
@@ -128,8 +149,8 @@ for (const engine of [chromium, webkit]) {
     for (const [i, name] of names.entries()) {
       await $("#preview-mode").selectOption({ label: name });
       await page.waitForTimeout(180);
-      assert.equal(await $(".iq-shape").count(), 6);
-      assert.equal(await $("#workspace filter").count(), [0, 3, 0, 3, 3][i]);
+      assert.equal(await $(".iq-shape").count(), 2);
+      assert.equal(await $("#workspace filter").count(), [0, 1, 0, 1, 1][i]);
       assert(
         await $(".iq-avatar img")
           .first()
