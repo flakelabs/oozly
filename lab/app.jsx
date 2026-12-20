@@ -281,6 +281,7 @@ function Thread({ item, act, mode, w, s, now }) {
 // Toolbar and tab animation should not reconcile every issue on every tick.
 const IssueList = memo(function IssueList({
   rows,
+  keys,
   limit,
   selected,
   selecting,
@@ -292,7 +293,7 @@ const IssueList = memo(function IssueList({
   return (
     <div className="iq-list" aria-label="Issues" role="region" tabIndex={0}>
       {rows.slice(0, limit).map((row) => (
-        <div className="iq-slot" key={row.id} data-id={row.id}>
+        <div className="iq-slot" key={keys.get(row.id)} data-id={row.id}>
           {swipe === row.id && (
             <div className="iq-swipe">
               <Pair
@@ -427,6 +428,7 @@ function Inbox({ mode, s, act, now, w }) {
         </div>
         <IssueList
           rows={s.rows}
+          keys={s.keys}
           limit={s.limit}
           selected={s.selected}
           selecting={s.selecting}
@@ -536,6 +538,7 @@ export function mountApp(host, mode, timed) {
     suppress = false;
   const s = {
     rows: items,
+    keys: new Map(),
     selected: new Set(),
     selecting: false,
     sort: false,
@@ -554,6 +557,27 @@ export function mountApp(host, mode, timed) {
     entered: -500,
     toast: "",
   };
+  // Keep existing issue nodes for small edits. When a filter replaces the
+  // whole page, reuse its stateless slots instead of mounting 64 new rows.
+  function updateSlots(reset) {
+    const visible = s.rows.slice(0, s.limit);
+    const free = new Set(s.keys.values());
+    const keys = new Map();
+    if (!reset)
+      for (const { id } of visible) {
+        const key = s.keys.get(id);
+        if (key !== undefined) {
+          keys.set(id, key);
+          free.delete(key);
+        }
+      }
+    const leftover = free.values();
+    for (const { id } of visible) {
+      if (!keys.has(id)) keys.set(id, leftover.next().value ?? nextSlot++);
+    }
+    s.keys = keys;
+  }
+  let nextSlot = 0;
   function filter(reset = false) {
     const q = s.query.trim().toLowerCase();
     s.rows = items.filter(
@@ -575,6 +599,7 @@ export function mountApp(host, mode, timed) {
       s.selected = new Set();
       s.selecting = false;
     }
+    updateSlots(reset);
   }
   function stamp() {
     return !timed && reduced.matches ? now - 500 : now;
@@ -700,6 +725,7 @@ export function mountApp(host, mode, timed) {
       }
       case "more":
         s.limit += 64;
+        updateSlots(false);
         break;
       case "swipeStart":
         s.swipe = s.rows[0].id;

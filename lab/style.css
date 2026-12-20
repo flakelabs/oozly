@@ -1480,6 +1480,10 @@ kbd {
   touch-action: pan-y;
 }
 .iq-slot {
+  /* Reserve one row until the browser measures it. Keep the full list
+     in the document for search, keyboard navigation and scrolling. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 105px;
   position: relative;
   overflow: hidden;
 }

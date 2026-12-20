@@ -126,6 +126,21 @@ The driver switches to Mine, sorts by priority, scrolls, searches for “search�
 
 Read the [timing method](#timing-method) before comparing devices. The reported JavaScript time includes the synchronous React render and measured library callbacks. It does not capture every asynchronous task, GPU work or final display timing. This local test excludes network responses and physical input latency. Repeat the test to rotate order and check variation before attributing a difference to the effect.
 
+### Inbox replay check, 20 December 2026
+
+The first profile showed long gaps during view switches and search, including updates with no geometry reads. The inbox now reuses the current page’s row elements across filters and lets the browser defer rendering offscreen rows. These changes apply to **every renderer**. The list still has 64 rows on a full page. Completing or restoring an issue keeps the unaffected issues in their existing elements. The DOM adapter also ignores a scroll inside an unrelated panel when the bound elements live in the document.
+
+I compared the previous build (`b27edc3`) with the update using the nine-second Oozly DOM replay in headless desktop Chrome 159 on Windows, with a 360 × 780 mobile viewport and 2× CPU throttling. For this diagnostic, a local driver mounted the timed inbox directly, recorded each draw’s elapsed time and counted bounding rectangle reads. It excluded draws starting before 400 ms. The driver counted callback gaps including the interval after each draw. Runs used the same production build settings, dataset and actions.
+
+| Run order | Build | Avg FPS | 1% low FPS | Worst gap | Rectangle reads |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Previous | 47.2 | 5.5 | 200.1 ms | 1,341 |
+| 2 | Updated | 55.8 | 13.0 | 99.9 ms | 879 |
+| 3 | Updated | 56.2 | 12.5 | 100.0 ms | 903 |
+| 4 | Previous | 52.2 | 7.1 | 150.0 ms | 1,449 |
+
+Each 1% low used five gaps. The updated runs still had noticeable pauses. These four runs compare the combined changes to one scene. They cannot isolate the engine’s contribution, predict a phone’s results or establish a lead over another renderer.
+
 ### References checked 20 December 2026
 
 [Linear’s Inbox documentation](https://linear.app/docs/inbox) describes switching views, searching updates and acting on an issue inside the inbox. That text reference informed the choice to preserve list context while reviewing a thread. The interface, artwork and sample data were created for this lab. The [Speedometer 3 methodology](https://browserbench.org/Speedometer3.1/about.html) informed the choice to replay app interactions and document the limits of synthetic input. This lab has its own timing method and produces no Speedometer score.

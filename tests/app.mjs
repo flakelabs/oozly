@@ -54,6 +54,23 @@ for (const engine of [chromium, webkit]) {
         path: "coverage/" + engine.name() + "-app-" + width + ".png",
       });
     }
+    // Keep the rendered page intact across full filter changes, while
+    // the content and click targets follow the newly selected issues.
+    const firstSlot = await $(".iq-slot").first().elementHandle();
+    await button("Mine").tap();
+    assert(
+      await firstSlot.evaluate(
+        (el) =>
+          el === document.querySelector(".iq-slot") && el.dataset.id === "1",
+      ),
+    );
+    await button("Select PAY-952").tap();
+    assert.equal(
+      await $('[data-ticket="1"]').getAttribute("data-selected"),
+      "true",
+    );
+    await button("Open").tap();
+    assert.equal(await $('[data-selected="true"]').count(), 0);
     await button("Search inbox").tap();
     const input = page.getByRole("searchbox");
     await input.fill("zzyyqx");
