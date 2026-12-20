@@ -7,7 +7,7 @@
     "build": "tsc && node build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs && node docs/artwork.mjs --check",
     "check": "prettier --check src tests lab build.mjs serve.mjs docs/artwork.mjs",
-    "browser": "node tests/browser.mjs && node tests/mercury.mjs && node tests/integration.mjs && node tests/bindings.mjs && node tests/interactions.mjs && node tests/mobile-benchmark.mjs && node tests/mixer.mjs && node tests/liquid.mjs && node tests/app.mjs && node tests/artwork.mjs && node tests/public.mjs",
+    "browser": "node tests/browser.mjs && node tests/mercury.mjs && node tests/integration.mjs && node tests/bindings.mjs && node tests/group.mjs && node tests/interactions.mjs && node tests/mobile-benchmark.mjs && node tests/mixer.mjs && node tests/liquid.mjs && node tests/app.mjs && node tests/artwork.mjs && node tests/public.mjs",
     "preview": "node serve.mjs",
     "profile": "node tests/profile.mjs",
     "artwork": "npm run build && node docs/artwork.mjs"

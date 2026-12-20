@@ -18,6 +18,7 @@ const $ = (s) => document.querySelector(s),
   run = $("#run"),
   pairs = $("#pairs"),
   batch = $("#batch"),
+  groupTest = $("#group-test"),
   duel = $("#duel"),
   tracked = $("#tracked"),
   more = $("#more-filters"),
@@ -71,20 +72,28 @@ function loadLiquid() {
   document.head.append(script);
 }
 const plainMode = trackedMode + 1;
+const individualMode = plainMode + 1;
+const comparingPaths = () => !app && !mixing && groupTest.checked;
 const selected = () =>
-  app
-    ? [
-        trackedMode,
-        liquidMode,
-        plainMode,
-        ...(more.checked && scene !== 4 ? [1, 3] : []),
-      ]
-    : duel.checked
-      ? [tracked.checked && window.OozlyLiquidLab ? trackedMode : 0, liquidMode]
-      : modes.map((_, i) => i);
+  comparingPaths()
+    ? [trackedMode, individualMode]
+    : app
+      ? [
+          trackedMode,
+          liquidMode,
+          plainMode,
+          ...(more.checked && scene !== 4 ? [1, 3] : []),
+        ]
+      : duel.checked
+        ? [
+            tracked.checked && window.OozlyLiquidLab ? trackedMode : 0,
+            liquidMode,
+          ]
+        : modes.map((_, i) => i);
 
 function title(id) {
-  if (id === trackedMode) return "Oozly DOM";
+  if (id === individualMode) return "Individual";
+  if (id === trackedMode) return comparingPaths() ? "Grouped" : "Oozly DOM";
   if (id === plainMode) return "Plain";
   if (app && id === 3) return "Local blur";
   return modes[id];
@@ -106,7 +115,9 @@ function makeRenderer(mode, n, grouped, timed = true) {
     );
     return scene === 4 ? () => {} : workspace.draw;
   }
-  return mixing ? mixerScene(mode, timed) : gridScene(mode, n, grouped);
+  if (comparingPaths())
+    return gridScene(trackedMode, n, mode === trackedMode, timed);
+  return mixing ? mixerScene(mode, timed) : gridScene(mode, n, grouped, timed);
 }
 function preview(mode = +picker.value) {
   picker.value = mode;
@@ -119,16 +130,25 @@ function preview(mode = +picker.value) {
 }
 function reset() {
   const ids = selected();
-  duel.parentElement.hidden = app;
+  groupTest.parentElement.hidden = app || mixing;
+  $("#scenario").textContent = comparingPaths()
+    ? "Both runs measure every HTML pair on each frame. Grouped writes a shared outline. Individual writes one path per pair. Each run lasts " +
+      duration() / 1000 +
+      " seconds."
+    : descriptions[scene];
+  $("#timing-help").hidden = app || comparingPaths();
+  duel.parentElement.hidden = app || comparingPaths();
   more.parentElement.hidden = !app || scene === 4;
-  tracked.parentElement.hidden = app || !duel.checked;
+  tracked.parentElement.hidden = app || !duel.checked || comparingPaths();
   tracked.disabled = !window.OozlyLiquidLab;
-  batch.parentElement.hidden = app || mixing || ids.includes(trackedMode);
+  batch.parentElement.hidden = app || mixing || comparingPaths();
   const previous = +picker.value;
   picker.replaceChildren(...ids.map((id) => new Option(title(id), id)));
   if (ids.includes(previous)) picker.value = previous;
-  picker.querySelector('option[value="' + liquidMode + '"]').disabled =
-    !window.OozlyLiquidLab;
+  if (!window.OozlyLiquidLab)
+    for (const option of picker.options)
+      if (+option.value === liquidMode || comparingPaths())
+        option.disabled = true;
   run.textContent = loading
     ? "Loading…"
     : !window.OozlyLiquidLab
@@ -137,7 +157,7 @@ function reset() {
         ? scene === 2
           ? "Run app"
           : "Run test"
-        : duel.checked
+        : duel.checked || comparingPaths()
           ? "Compare"
           : "Run all";
   clearReport();
@@ -161,7 +181,7 @@ function reset() {
           ? " Large grids can take extra time to load."
           : "");
 
-  if (dialog.open) preview();
+  if (dialog.open && (!comparingPaths() || window.OozlyLiquidLab)) preview();
 }
 function choose(value) {
   pause();
@@ -188,7 +208,8 @@ function lock(value) {
   rounds.disabled = value;
   halt.hidden = !value || app;
   tracked.disabled = value || !window.OozlyLiquidLab;
-  for (const control of [pairs, batch, picker, duel]) control.disabled = value;
+  for (const control of [pairs, batch, picker, duel, groupTest])
+    control.disabled = value;
   workloads.forEach((b) => (b.disabled = value));
   more.disabled = value;
   $("#workspace").inert = value;
@@ -205,14 +226,25 @@ function stop() {
 function openBenchmark() {
   const route = location.hash.slice(1);
   const i =
-    route === "tracked" ? 0 : route === "liquid" ? 1 : routes.indexOf(route);
+    route === "900"
+      ? 5
+      : route === "tracked"
+        ? 0
+        : route === "liquid"
+          ? 1
+          : routes.indexOf(route);
   if (i < 0) {
     if (dialog.open) dialog.close();
     return;
   }
   if (!dialog.open) dialog.showModal();
   stop();
-  tracked.checked = route === "tracked";
+  groupTest.checked = route === "900";
+  if (groupTest.checked) {
+    pairs.value = "900";
+    batch.checked = true;
+  }
+  tracked.checked = route === "tracked" || groupTest.checked;
   duel.checked = tracked.checked || route === "liquid";
   workloads[1].hidden = i !== 1;
   choose(i);
@@ -227,7 +259,7 @@ workloads.forEach((button, i) => (button.onclick = () => navigate(i)));
 window.addEventListener("hashchange", openBenchmark);
 dialog.onclose = () => {
   stop();
-  if ([...routes, "liquid", "tracked"].includes(location.hash.slice(1)))
+  if ([...routes, "liquid", "tracked", "900"].includes(location.hash.slice(1)))
     history.replaceState(null, "", location.pathname + location.search);
 };
 document.addEventListener("visibilitychange", () => {
@@ -240,7 +272,8 @@ document.addEventListener("visibilitychange", () => {
       "Run interrupted. Keep this tab visible and try again.";
   }
 });
-rounds.onchange =
+groupTest.onchange =
+  rounds.onchange =
   more.onchange =
   tracked.onchange =
   duel.onchange =
@@ -366,6 +399,7 @@ run.onclick = () => {
     viewport: [innerWidth, innerHeight],
     pairs: app || mixing ? undefined : n,
     grouped: batch.parentElement.hidden ? undefined : grouped,
+    compareDomPaths: comparingPaths(),
     runs: [],
   };
   const pooled = (id) =>
@@ -505,7 +539,7 @@ run.onclick = () => {
             }
             next();
           },
-          mode === liquidMode || mode === trackedMode
+          mode === liquidMode || mode === trackedMode || mode === individualMode
             ? window.OozlyLiquidLab.takeTime
             : undefined,
         );

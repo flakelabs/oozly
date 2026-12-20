@@ -79,6 +79,14 @@ Compared the previous and grouped output using 100 positions spanning overlap th
 
 The [Camon 30 specifications](https://www.tecno-mobile.com/iq-en/phones/tech-specs/techspecs/camon-30/) list a 120 Hz display. [Android refresh policy](https://source.android.com/docs/core/graphics/multiple-refresh-rate) describes the Battery Saver limit. [Animation callbacks](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) depend on browser scheduling. The one-second browser baseline does not measure physical panel refresh. Checked 20 December 2026.
 
+## Grouped HTML measurements
+
+The [900-pair comparison](http://127.0.0.1:5174/#900) uses the same motion, timing and DOM reads on both sides. Each pair contributes two HTML boxes. The grouped renderer retains separate adhesion state and combines equal-circle contours into one SVG path, with a second path for other sizes. No position comes from the motion formula in either solver. The grid driver writes CSS translations, then each observer reads the actual layout.
+
+Earlier tracked grid runs could wake the observer only every other callback because the next animation tick was queued before the current observer fired. The timed grid now keeps the observer subscribed continuously. Historical callback rates do not establish how often the contours updated. The [group test](tests/group.mjs) checks per-frame measurements and compares geometry with individual solvers.
+
+A headless desktop Chrome run on 20 December 2026 used a 360 × 800 mobile viewport at device scale 2. The baseline was 60.0 callbacks per second. Individual ran first at 29.3 FPS with 22.37 ms of JS, then Grouped at 41.2 FPS with 15.92 ms. The 1% lows were 13.5 and 20.0 FPS respectively. Each run recorded one observer callback per measured interval. This is a single local run with a mobile viewport. Physical phone performance remains unverified for this change.
+
 ## DOM binding replay
 
 On 20 December 2026, `node tests/bindings.mjs 1ec7b30` replayed 80 pairs of absolutely positioned buttons sharing one SVG in a 1024 × 640 desktop viewport. Each pair had a 52 × 28 pill and a 28 × 28 button. One moved horizontally each frame. That run used the same geometry code with both adapters to isolate the DOM adapter change. The current replay script loads each revision’s geometry as well as its adapter. It differs from the lab’s equal-circle test and does not compare filters.

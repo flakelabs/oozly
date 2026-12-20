@@ -1,14 +1,16 @@
 ﻿import { createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { bind } from "../src/dom.ts";
+import { bind, bindGroup } from "../src/dom.ts";
 import { Liquid } from "liquid-gooey";
 export { takeTime, takeCallbacks } from "./liquid-clock.js";
 
 // The observer measures viewport rects. Mount in the actual preview box,
 // outside the scaled SVG container, or the scale would be applied twice.
-export function mount(host, count, cols, oozly) {
+export function mount(host, count, cols, oozly, grouped = true) {
   const mixing = !cols;
+  const translate = CSS.supports("translate", "1px");
+  const group = oozly && !mixing && grouped;
   const width = mixing ? 352 : 80 * cols;
   const height = mixing ? 264 : 40 * cols;
   const diameter = mixing ? 48 : 20;
@@ -76,19 +78,26 @@ export function mount(host, count, cols, oozly) {
                   fill: "var(--ink)",
                   "data-oozly-svg": "",
                 },
-                Array.from({ length: count }, (_, i) => h("path", { key: i })),
+                group
+                  ? null
+                  : Array.from({ length: count }, (_, i) =>
+                      h("path", { key: i }),
+                    ),
               ),
               children,
             ),
           ),
         );
-        host
-          .querySelectorAll("path")
-          .forEach((path, i) =>
-            bindings.push(
-              bind(path, targets[i * 2], targets[i * 2 + 1], options),
-            ),
-          );
+        if (group)
+          bindings.push(bindGroup(host.querySelector("svg"), targets, options));
+        else
+          host
+            .querySelectorAll("path")
+            .forEach((path, i) =>
+              bindings.push(
+                bind(path, targets[i * 2], targets[i * 2 + 1], options),
+              ),
+            );
       }
       for (const binding of bindings) binding.refresh();
       return;
@@ -110,10 +119,20 @@ export function mount(host, count, cols, oozly) {
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  let tracking = false;
   return {
+    // During a timed replay the driver is queued ahead of the observer.
+    // Stay subscribed so every input frame gets a matching geometry pass.
+    track() {
+      tracking = true;
+      for (const binding of bindings) binding.track(true);
+    },
     grid(i, cx) {
-      targets[2 * i + 1].style.transform = "translateX(" + (cx - 10) * 5 + "%)";
-      bindings[i]?.refresh();
+      const style = targets[2 * i + 1].style;
+      const x = (cx - 10) * 5 + "%";
+      if (translate) style.translate = x;
+      else style.transform = "translateX(" + x + ")";
+      if (!tracking && (!group || i === 0)) bindings[i]?.refresh();
     },
     mixer(i, w, x) {
       targets[2 * i].style.width = percent(w, width);

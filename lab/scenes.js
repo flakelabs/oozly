@@ -19,7 +19,7 @@ const ink = document.createElement("div");
 ink.className = "bench-ink";
 ink.setAttribute("aria-hidden", "true");
 let host, liquid;
-function measuredSurface(mode, target, count, cols) {
+function measuredSurface(mode, target, count, cols, grouped) {
   clearSurface();
   const mount = document.createElement("div");
   mount.className = "liquid-mount";
@@ -30,6 +30,7 @@ function measuredSurface(mode, target, count, cols) {
     count,
     cols,
     mode === trackedMode,
+    grouped,
   );
   liquid = () => {
     layer.destroy();
@@ -103,11 +104,12 @@ function filters(svg, mode, n, mark, w, h, cols, blur) {
     (shared ? "<g" + attr + ">" + items + "</g>" : items);
 }
 
-export function gridScene(mode, n, grouped) {
+export function gridScene(mode, n, grouped, timed = false) {
   const cols = Math.max(10, Math.sqrt(n));
   const motion = (i, elapsed) => 41 + 10 * Math.sin(i + elapsed * 0.006);
   if (mode === liquidMode || mode === trackedMode) {
-    const layer = measuredSurface(mode, grid, n, cols);
+    const layer = measuredSurface(mode, grid, n, cols, grouped);
+    if (timed) layer.track();
     return (elapsed) => {
       for (let i = 0; i < n; i++) layer.grid(i, motion(i, elapsed));
     };

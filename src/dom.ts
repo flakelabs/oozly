@@ -147,3 +147,5 @@ export function bind(
 }
 
 export { circleLayer } from "./tiles.js";
+
+export { bindGroup } from "./group.js";

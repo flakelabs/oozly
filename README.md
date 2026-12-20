@@ -116,6 +116,23 @@ For this behavior, create one `liquidPair()` per pair from `./dist/liquid.js`. C
 
 Here `distance` sets where thinning starts. A fast pull breaks the bridge by 1.55 times that distance. It can rejoin below 75%. Set `adhesion` in (0, 1] for the rejoin threshold and `rebound` from 0 to 1 for the recoil strength. Pass `reducedMotion: true` for immediate transitions. The timings are tuned for controls and the [physics notes](NOTES.md#mercury-motion) explain their limits. The lab benchmarks still measure their original renderers.
 
+## Grouped HTML tracking
+
+Try the [900-pair comparison](http://127.0.0.1:5174/#900) on the device you care about. Both modes move the same 900 elements and measure all 1,800 HTML boxes each frame for 30 seconds per renderer. **Individual** uses one binding and path per pair. **Grouped** shares a measurement pass and writes at most two paths. Turn off the comparison checkbox to compare against Liquid Gooey instead.
+
+Use this API for a shared fill behind separate, fully rounded buttons or pills. Supply the elements in pair order. Keep the SVG unscaled, without a viewBox, in the same coordinate system as the controls.
+
+```js
+import { bindGroup } from './dist/dom.js'
+
+const layer = bindGroup(svg, [a, b, c, d], { distance: 24 })
+layer.track(true)  // while controls are moving
+layer.track(false) // take a final measurement and sleep
+layer.destroy()    // on teardown
+```
+
+Call `refresh()` for a one-off move. Equal circles use the symmetric solver. Unequal circles and pills use the general solver. Each pair has its own merge and break state. Use individual bindings for independent styles or overlapping outlines. This API assumes the maximum corner radius on every element.
+
 ## Repeated circles
 
 For many moving pairs of equal-radius circles, create one renderer and pass it center coordinates each frame. The renderer writes integer SVG coordinates in units of 0.0001 px. Apply its transform once. Use an outer group for page placement and `vector-effect="non-scaling-stroke"` for a fixed-width hairline.

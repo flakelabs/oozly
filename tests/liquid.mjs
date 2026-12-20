@@ -27,7 +27,13 @@ for (const engine of [chromium, webkit]) {
     await page.waitForSelector("[data-oozly-svg] path[d]");
     assert.equal(requests.length, 1);
     assert(await $("#tracked").isChecked());
-    assert(!(await $("#batch").isVisible()));
+    assert(await $("#batch").isChecked());
+    await $("#batch").uncheck();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll("[data-oozly-svg] path[d]").length === 100,
+    );
+    await $("#batch").check();
     const inputs = () =>
       $('.liquid-mount div[style*="absolute"]').evaluateAll((nodes) =>
         nodes.map((el) => {
@@ -45,7 +51,10 @@ for (const engine of [chromium, webkit]) {
       }
       await $("#preview-mode").selectOption({ label: "Oozly DOM" });
       await page.waitForSelector("[data-oozly-svg] path[d]");
-      assert.equal(await $("[data-oozly-svg] path[d]").count(), n);
+      if (scene === "grid") {
+        const d = await $("[data-oozly-svg] path[d]").first().getAttribute("d");
+        assert(d.split("M").length > n);
+      } else assert.equal(await $("[data-oozly-svg] path[d]").count(), n);
       await page.waitForTimeout(200);
       const first = await inputs();
       assert.equal(first.length, 2 * n);
