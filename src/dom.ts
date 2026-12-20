@@ -105,11 +105,29 @@ export function bind(
     loop.wake();
   };
 
+  // A list scrolling next to a control cannot change its geometry.
+  // Keep document scrolls and shadow trees conservative: DOM containment
+  // alone does not describe the composed tree across a shadow boundary.
+  const onScroll = (event: Event) => {
+    const scroller = event.target;
+    if (
+      scroller instanceof Element &&
+      !scroller.contains(first) &&
+      !scroller.contains(second) &&
+      !scroller.contains(svg) &&
+      first.getRootNode() === document &&
+      second.getRootNode() === document &&
+      svg.getRootNode() === document
+    )
+      return;
+    refresh();
+  };
+
   const observer = new ResizeObserver(refresh);
   for (const node of [svg, first, second])
     observer.observe(node, { box: "border-box" });
   window.addEventListener("resize", refresh);
-  window.addEventListener("scroll", refresh, true);
+  window.addEventListener("scroll", onScroll, true);
   refresh();
   return {
     refresh,
@@ -123,7 +141,7 @@ export function bind(
       if (!pending.size) loop.stop();
       observer.disconnect();
       window.removeEventListener("resize", refresh);
-      window.removeEventListener("scroll", refresh, true);
+      window.removeEventListener("scroll", onScroll, true);
     },
   };
 }

@@ -162,6 +162,51 @@ for (const engine of [chromium, webkit]) {
         assert.equal(stats.afterDestroy, 0);
         assert(stats.moved && stats.changed);
       }
+      if (rev === "working" && !before) {
+        const scroll = await page.evaluate(async () => {
+          document.body.innerHTML =
+            '<svg><path/></svg><div id="panel" style="height:80px;overflow:auto"><button style="position:relative"></button><div style="height:200px"></div></div><button></button><div id="sibling"></div>';
+          const [a, b] = document.querySelectorAll("button");
+          const panel = document.querySelector("#panel");
+          const path = document.querySelector("path");
+          const tick = () => new Promise(requestAnimationFrame);
+          const settle = async () => {
+            await tick();
+            await tick();
+            await tick();
+          };
+          const handle = oozly.bind(path, a, b, { radii: [14, 14] });
+          await settle();
+          const start = path.getAttribute("d");
+          let reads = 0;
+          const rect = a.getBoundingClientRect.bind(a);
+          a.getBoundingClientRect = () => {
+            reads++;
+            return rect();
+          };
+          document.querySelector("#sibling").dispatchEvent(new Event("scroll"));
+          await settle();
+          const unrelated = reads;
+          panel.scrollTop = 18;
+          await settle();
+          const moved = path.getAttribute("d") !== start;
+          reads = 0;
+          document.dispatchEvent(new Event("scroll"));
+          await settle();
+          const pageReads = reads;
+          handle.destroy();
+          reads = 0;
+          panel.scrollTop = 0;
+          await settle();
+          return { unrelated, moved, pageReads, afterDestroy: reads };
+        });
+        assert.deepEqual(scroll, {
+          unrelated: 0,
+          moved: true,
+          pageReads: 1,
+          afterDestroy: 0,
+        });
+      }
       if (before) {
         expected ??= final;
         assert(final.every((d, i) => d === expected[i]));
