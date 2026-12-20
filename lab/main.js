@@ -10,7 +10,7 @@ import {
 } from "../src/index.ts";
 import { icon, mountIcons } from "./icons.js";
 import "./stress.js";
-import "./interactions.js";
+import "./gallery.js";
 
 mountIcons();
 const $ = (q) => document.querySelector(q),
@@ -34,6 +34,10 @@ const box = (x, y, width, height, radius = height / 2) => ({
 const center = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const state = (value) => ({ value, velocity: 0 });
 const loop = scheduler(draw);
+const adhesion = $("#adhesion"),
+  rebound = $("#rebound"),
+  damping = $("#damping"),
+  half = $("#half");
 let w,
   h,
   cx,
@@ -106,7 +110,7 @@ group("#modes", (i) => {
   paintMode();
 });
 function resetMotion() {
-  link = pair();
+  link = pair(adhesion.value / 100);
   metal = liquidPair();
   kick = state(0);
 }
@@ -127,11 +131,31 @@ $("#theme").onclick = (e) => {
   e.currentTarget.setAttribute("aria-pressed", dark);
   e.currentTarget.innerHTML = icon(dark ? "sun" : "moon");
 };
-reach.oninput = () => {
-  $("output").value = reach.value + " px";
-  resetMotion();
-  loop.wake();
+for (const field of [adhesion, rebound, damping]) {
+  const label = document.createElement("output");
+  label.htmlFor.add(field.id);
+  field.after(label);
+  label.value = field.value + "%";
+}
+$("#defaults").onclick = () => {
+  for (const field of [adhesion, rebound, damping, reach])
+    field.value = field.defaultValue;
+  half.checked = false;
+  reach.oninput();
 };
+adhesion.oninput =
+  rebound.oninput =
+  damping.oninput =
+  half.onchange =
+  reach.oninput =
+    () => {
+      $("#reach").closest(".range").querySelector("output").value =
+        reach.value + " px";
+      for (const field of [adhesion, rebound, damping])
+        field.nextElementSibling.value = field.value + "%";
+      resetMotion();
+      loop.wake();
+    };
 $("#reset").onclick = () => {
   mount();
 };
@@ -247,6 +271,8 @@ function mount() {
   previous = "";
   tab = 0;
   guide.setAttribute("hidden", "");
+  for (const field of [adhesion, rebound])
+    field.disabled = index === 1 || index === 2;
   $("#name").textContent = all("nav button")[index].textContent;
   $("#number").textContent = "0" + (index + 1);
   $("#instruction").textContent = [
@@ -422,10 +448,14 @@ function update(s, to, dt) {
     s.velocity = 0;
     return false;
   }
-  return step(s, to, dt, physics);
+  return step(s, to, dt, {
+    ...physics,
+    damping: (physics.damping * damping.value) / 100,
+  });
 }
 function draw(dt) {
   if (!anchor || $("#workbench").hidden) return false;
+  if (half.checked) dt *= 0.5;
   if (animating) replay(dt);
   let active = animating,
     a = anchor,
@@ -466,7 +496,12 @@ function draw(dt) {
   };
   const liquid = physics === mercury && (index === 0 || index === 3);
   let z = liquid
-    ? metal(a, b, dt, { ...options, reducedMotion: reduce.matches })
+    ? metal(a, b, dt, {
+        ...options,
+        reducedMotion: reduce.matches,
+        adhesion: adhesion.value / 100,
+        rebound: rebound.value / 100,
+      })
     : link(a, b, options);
   if ((index === 1 && !open && !active) || (index === 2 && !active))
     z = { ...z, path: rounded(a), curves: [] };
@@ -474,7 +509,7 @@ function draw(dt) {
     active ||= z.active;
   } else {
     if (z.snapped && !reduce.matches && (index === 0 || index === 3)) {
-      kick = state(min(9, options.distance * 0.24));
+      kick = state((rebound.value / 100) * min(9, options.distance * 0.24));
       kick.velocity = -35;
     }
     if (z.joined) kick = state(0);
@@ -554,14 +589,18 @@ $("#copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(markup);
     const b = $("#copy");
+    b.dataset.copied = "";
     b.textContent = "Copied";
     clearTimeout(timer);
-    timer = setTimeout(() => (b.innerHTML = icon("copy") + "Copy SVG"), 1300);
+    timer = setTimeout(() => {
+      delete b.dataset.copied;
+      b.innerHTML = icon("copy") + "Copy SVG";
+    }, 1300);
   } catch {
     $("#fallback h2").textContent = "Copy this SVG";
-    $("textarea").value = markup;
+    $("#fallback textarea").value = markup;
     $("#fallback").showModal();
-    $("textarea").select();
+    $("#fallback textarea").select();
   }
 };
 new ResizeObserver(([entry]) => {

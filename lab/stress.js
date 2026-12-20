@@ -1,3 +1,4 @@
+import { schedule, aggregate, showReport } from "./report.js";
 import { frameStats } from "./timing.js";
 import {
   gridScene,
@@ -26,10 +27,27 @@ const $ = (s) => document.querySelector(s),
   fpsNote = $("#fps-note"),
   status = $("#progress");
 let frame,
-  offset = 0,
+  scene = 0,
   mixing = false,
   app = false,
   workspace;
+const routes = ["benchmark", "mixer", "app", "rapid", "idle", "sustained"];
+const rounds = $("#rounds"),
+  halt = $("#stop-all");
+const duration = () => [3000, 4000, 9000, 6000, 5000, 30000][scene];
+const descriptions = [
+  "Move the same circles with each renderer. Choose how many pairs to animate at once.",
+  "Legacy mixer test. Drag a fader to try it.",
+  "Work through 800 project issues. Only the active view and the bulk toolbar use liquid motion.",
+  "Switch project views 30 times, 160 ms apart. This measures scripted updates, excluding touch latency.",
+  "Hold the project tracker still for five seconds. Count callbacks from the two instrumented effect libraries after warm-up. This does not measure power use.",
+  "Animate the same grid for 30 seconds per renderer. Look for longer frame gaps over time.",
+];
+function clearReport() {
+  $("#traces").replaceChildren();
+  $("#export").hidden = true;
+  $("#export").onclick = null;
+}
 let loading = false;
 function loadLiquid() {
   if (loading || window.OozlyLiquidLab) return;
@@ -44,6 +62,7 @@ function loadLiquid() {
     if (!window.OozlyLiquidLab) {
       script.remove();
       run.textContent = "Retry";
+      $("#record").textContent = "Offline";
       status.textContent =
         "Liquid Gooey failed to load. Check the connection and retry.";
     } else if (dialog.open) reset();
@@ -54,7 +73,12 @@ function loadLiquid() {
 const plainMode = trackedMode + 1;
 const selected = () =>
   app
-    ? [trackedMode, liquidMode, plainMode, ...(more.checked ? [1, 3] : [])]
+    ? [
+        trackedMode,
+        liquidMode,
+        plainMode,
+        ...(more.checked && scene !== 4 ? [1, 3] : []),
+      ]
     : duel.checked
       ? [tracked.checked && window.OozlyLiquidLab ? trackedMode : 0, liquidMode]
       : modes.map((_, i) => i);
@@ -78,8 +102,9 @@ function makeRenderer(mode, n, grouped, timed = true) {
       $("#workspace"),
       title(mode),
       timed,
+      routes[scene],
     );
-    return workspace.draw;
+    return scene === 4 ? () => {} : workspace.draw;
   }
   return mixing ? mixerScene(mode, timed) : gridScene(mode, n, grouped);
 }
@@ -95,7 +120,7 @@ function preview(mode = +picker.value) {
 function reset() {
   const ids = selected();
   duel.parentElement.hidden = app;
-  more.parentElement.hidden = !app;
+  more.parentElement.hidden = !app || scene === 4;
   tracked.parentElement.hidden = app || !duel.checked;
   tracked.disabled = !window.OozlyLiquidLab;
   batch.parentElement.hidden = app || mixing || ids.includes(trackedMode);
@@ -109,20 +134,23 @@ function reset() {
     : !window.OozlyLiquidLab
       ? "Retry"
       : app
-        ? "Run app"
+        ? scene === 2
+          ? "Run app"
+          : "Run test"
         : duel.checked
           ? "Compare"
           : "Run all";
-  results.replaceChildren();
-  stutters.replaceChildren();
+  clearReport();
+  tablesFor(ids);
+  $("#record").textContent = "Ready";
   fpsNote.replaceChildren();
-  const seconds = 1 + ids.length * (app ? 9 : mixing ? 4 : 3);
+  const seconds = 1 + (ids.length * +rounds.value * duration()) / 1000;
   status.textContent = loading
     ? "Loading Liquid Gooey…"
     : !window.OozlyLiquidLab
       ? "Liquid Gooey failed to load. Retry to compare."
       : (app
-          ? "Each run repeats the same inbox actions. "
+          ? "Each renderer starts with the same issues. "
           : mixing
             ? "Try the faders. "
             : "") +
@@ -138,13 +166,16 @@ function reset() {
 function choose(value) {
   pause();
   clear();
+  scene = value;
+  $("#scenario").textContent = descriptions[value];
+  dialog.scrollTop = 0;
   mixing = value === 1;
-  app = value === 2;
+  app = value >= 2 && value <= 4;
   loadLiquid();
   workloads.forEach((button, i) =>
     button.setAttribute("aria-pressed", String(i === value)),
   );
-  $("#grid-scene").hidden = $("#load").hidden = value !== 0;
+  $("#grid-scene").hidden = $("#load").hidden = app || mixing;
   $("#mixer").hidden = !mixing;
   inbox.hidden = !app;
   dialog.classList.toggle("app", app);
@@ -154,6 +185,8 @@ function choose(value) {
 }
 function lock(value) {
   run.disabled = value || loading;
+  rounds.disabled = value;
+  halt.hidden = !value || app;
   tracked.disabled = value || !window.OozlyLiquidLab;
   for (const control of [pairs, batch, picker, duel]) control.disabled = value;
   workloads.forEach((b) => (b.disabled = value));
@@ -170,37 +203,31 @@ function stop() {
   clear();
 }
 function openBenchmark() {
-  if (
-    !["#benchmark", "#mixer", "#liquid", "#tracked", "#app"].includes(
-      location.hash,
-    )
-  )
+  const route = location.hash.slice(1);
+  const i =
+    route === "tracked" ? 0 : route === "liquid" ? 1 : routes.indexOf(route);
+  if (i < 0) {
+    if (dialog.open) dialog.close();
     return;
+  }
   if (!dialog.open) dialog.showModal();
   stop();
-  tracked.checked = location.hash === "#tracked";
-  duel.checked = tracked.checked || location.hash === "#liquid";
-  choose(
-    location.hash === "#app"
-      ? 2
-      : ["#mixer", "#liquid"].includes(location.hash)
-        ? 1
-        : 0,
-  );
+  tracked.checked = route === "tracked";
+  duel.checked = tracked.checked || route === "liquid";
+  workloads[1].hidden = i !== 1;
+  choose(i);
 }
-$("#bench").onclick = () => {
-  dialog.showModal();
-  choose(0);
-};
-workloads.forEach((button, i) => (button.onclick = () => choose(i)));
+function navigate(i) {
+  if (!dialog.open) history.pushState(null, "", "#" + routes[i]);
+  else history.replaceState(null, "", "#" + routes[i]);
+  openBenchmark();
+}
+$("#bench").onclick = () => navigate(0);
+workloads.forEach((button, i) => (button.onclick = () => navigate(i)));
 window.addEventListener("hashchange", openBenchmark);
 dialog.onclose = () => {
   stop();
-  if (
-    ["#benchmark", "#mixer", "#liquid", "#tracked", "#app"].includes(
-      location.hash,
-    )
-  )
+  if ([...routes, "liquid", "tracked"].includes(location.hash.slice(1)))
     history.replaceState(null, "", location.pathname + location.search);
 };
 document.addEventListener("visibilitychange", () => {
@@ -213,13 +240,14 @@ document.addEventListener("visibilitychange", () => {
       "Run interrupted. Keep this tab visible and try again.";
   }
 });
-more.onchange =
+rounds.onchange =
+  more.onchange =
   tracked.onchange =
   duel.onchange =
   pairs.onchange =
   batch.onchange =
     reset;
-$("#cancel-app").onclick = () => {
+halt.onclick = $("#cancel-app").onclick = () => {
   stop();
   reset();
   run.focus();
@@ -233,7 +261,11 @@ const slowGapMs = 25;
 const avg = (values) => values.reduce((sum, x) => sum + x, 0) / values.length;
 function measure(duration, warmup, setup, done, extra) {
   extra?.();
-  let first, last, drawCost;
+  let first,
+    last,
+    drawCost,
+    callbacks = 0;
+  window.OozlyLiquidLab.takeCallbacks();
   const times = [],
     gaps = [];
   function tick(t) {
@@ -241,7 +273,9 @@ function measure(duration, warmup, setup, done, extra) {
     const elapsed = t - first;
     // Measure one completed interval, including observer work between draws.
     const cost = extra?.() ?? 0;
+    const work = window.OozlyLiquidLab.takeCallbacks();
     if (last !== undefined && t > last && elapsed > warmup) {
+      callbacks += work;
       times.push(drawCost + cost);
       gaps.push(t - last);
     }
@@ -256,6 +290,8 @@ function measure(duration, warmup, setup, done, extra) {
 
     done({
       ...frameStats(gaps),
+      gaps,
+      callbacks,
       count: gaps.length,
       slow: gaps.filter((gap) => gap > slowGapMs).length,
       js: times.length ? avg(times) : null,
@@ -285,18 +321,7 @@ function makeTable(container, ids, label, headings) {
     "</tbody></table>";
   return container.querySelectorAll("tbody tr");
 }
-run.onclick = () => {
-  if (!window.OozlyLiquidLab) {
-    loadLiquid();
-    return;
-  }
-  const ids = selected();
-  const n = +pairs.value,
-    grouped = batch.checked;
-  clear();
-  lock(true);
-  if (app) inbox.scrollIntoView({ block: "start" });
-  status.textContent = "Measuring browser timing…";
+function tablesFor(ids) {
   const rows = makeTable(results, ids, "Average callback rate and timing", [
     "Renderer",
     "Avg<small>FPS</small>",
@@ -311,9 +336,40 @@ run.onclick = () => {
     "Max",
     "Worst<small>ms</small>",
   ]);
+  return { rows, ranges };
+}
+run.onclick = () => {
+  if (!window.OozlyLiquidLab) {
+    loadLiquid();
+    return;
+  }
+  const ids = selected();
+  const n = +pairs.value,
+    grouped = batch.checked;
+  clear();
+  clearReport();
+  lock(true);
+  $("#record").textContent = "Running";
+  if (app && innerWidth <= 960) inbox.scrollIntoView({ block: "start" });
+  status.textContent = "Measuring browser timing…";
+  const { rows, ranges } = tablesFor(ids);
   const samples = [];
   fpsNote.replaceChildren();
-  const order = ids.map((_, i) => ids[(offset + i) % ids.length]);
+  const order = schedule(ids, +rounds.value);
+  const total = order.length;
+  const data = {
+    test: routes[scene],
+    rounds: +rounds.value,
+    durationMs: duration(),
+    warmupMs: 400,
+    slowAboveMs: slowGapMs,
+    viewport: [innerWidth, innerHeight],
+    pairs: app || mixing ? undefined : n,
+    grouped: batch.parentElement.hidden ? undefined : grouped,
+    runs: [],
+  };
+  const pooled = (id) =>
+    aggregate(data.runs.filter((r) => r.name === title(id)));
 
   measure(
     1000,
@@ -327,6 +383,7 @@ run.onclick = () => {
           "Too few baseline samples. Close other tasks and try again.";
         return;
       }
+      data.baselineFps = fps;
       const warnings = [];
       const base = "Browser baseline " + fps.toFixed(1) + " fps";
       function next() {
@@ -336,7 +393,18 @@ run.onclick = () => {
         const range = ranges[index];
         if (mode === undefined) {
           stop();
-          offset++;
+          if (data.runs.some((r) => r.count >= 20 && r.fps > fps * 1.2))
+            warnings.push(
+              "A run exceeded the starting baseline by over 20%. Repeat the test before comparing results.",
+            );
+          data.warnings = warnings;
+          $("#record").textContent = warnings.length
+            ? "Check results"
+            : "Complete";
+          showReport(
+            data,
+            ids.map((id) => ({ ...pooled(id), name: title(id) })),
+          );
           // Leave a still frame for inspection of output.
 
           rows.forEach((r, i) => {
@@ -356,6 +424,9 @@ run.onclick = () => {
             ". Slow gaps exceed " +
             slowGapMs +
             " ms. " +
+            (fps < 40
+              ? "The baseline itself averaged over 25 ms per frame. "
+              : "") +
             (warnings.length
               ? warnings.join(" ")
               : app
@@ -375,28 +446,38 @@ run.onclick = () => {
               (lo === 1 ? "With one gap it equals Min. " : "") +
               "Worst is the longest gap between callbacks.";
           }
-          $("#readings").scrollIntoView({ block: "nearest" });
+          if (innerWidth <= 960)
+            $(".report").scrollIntoView({ block: "start" });
           return;
         }
-        status.textContent = base + " · " + title(mode) + "…";
+        status.textContent =
+          base +
+          " · " +
+          (total - order.length) +
+          "/" +
+          total +
+          " · " +
+          title(mode) +
+          "…";
         row.classList.add("running");
         range.classList.add("running");
         if (app)
           $("#app-run span").textContent =
-            ids.length -
-            order.length +
-            " of " +
-            ids.length +
-            " · " +
-            title(mode);
+            total - order.length + " of " + total + " · " + title(mode);
         picker.value = mode;
         measure(
-          app ? 9000 : mixing ? 4000 : 3000,
+          duration(),
           400,
           () => makeRenderer(mode, n, grouped),
-          (stats) => {
+          (runStats) => {
+            data.runs.push({ ...runStats, name: title(mode) });
+            const stats = pooled(mode);
             row.classList.remove("running");
             range.classList.remove("running");
+            if (order.includes(mode)) {
+              next();
+              return;
+            }
             const count = stats.count;
             if (count < 20) {
               const reason =

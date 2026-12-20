@@ -2,11 +2,13 @@
 
 // Keep adhesion state local to a pair. The additional travel on release
 // prevents rapid toggling when the pointer rests at the merge threshold.
-export function pair() {
+export function pair(adhesion = 0.75) {
+  if (!Number.isFinite(adhesion) || adhesion <= 0 || adhesion > 1)
+    throw RangeError("Expected adhesion in (0, 1]");
   let joined = false;
   return (a: Box, b: Box, options: Options = {}) => {
     const was = joined,
-      result = trace(a, b, options, !was);
+      result = trace(a, b, options, was ? 1 : adhesion);
     joined = result.joined;
     return { ...result, snapped: was && !joined };
   };

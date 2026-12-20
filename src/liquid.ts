@@ -31,7 +31,13 @@ export function liquidPair() {
       distance = 42,
       tension = 0.84,
       reducedMotion = false,
-    }: Options & { reducedMotion?: boolean } = {},
+      adhesion = 0.75,
+      rebound = 1,
+    }: Options & {
+      reducedMotion?: boolean;
+      adhesion?: number;
+      rebound?: number;
+    } = {},
   ) => {
     if (
       !Number.isFinite(dt) ||
@@ -43,12 +49,14 @@ export function liquidPair() {
       throw RangeError(
         "Expected nonnegative elapsed time, positive distance and finite tension",
       );
+    if (!(adhesion > 0 && adhesion <= 1 && rebound >= 0 && rebound <= 1))
+      throw RangeError("Expected adhesion in (0, 1] and rebound in [0, 1]");
     const g = gap(a, b);
     const radius = Math.min(a.width, a.height, b.width, b.height) / 2;
     // Capillary time scales with R^(3/2). Clamp it for legible UI timing.
     const scale = Math.max(0.6, Math.min(1.6, (radius / 32) ** 1.5));
     const was = joined;
-    if (!joined && g < distance * 0.75) {
+    if (!joined && g < distance * adhesion) {
       joined = true;
       wet = was === undefined ? 1 : 0.035;
       tear = undefined;
@@ -96,18 +104,25 @@ export function liquidPair() {
     }
     joined = false;
     const snapped = !!was;
-    if (snapped && g > 0 && !reducedMotion)
+    if (snapped && g > 0 && !reducedMotion && rebound > 0)
       tear = { a: { ...a }, b: { ...b }, age: afterBreak };
     else if (tear) tear.age += dt;
 
     let path: string | undefined;
     if (tear) {
       const u = tear.age / (0.26 * scale);
-      if (reducedMotion || u >= 1 || resized(a, tear.a) || resized(b, tear.b))
+      if (
+        reducedMotion ||
+        !rebound ||
+        u >= 1 ||
+        resized(a, tear.a) ||
+        resized(b, tear.b)
+      )
         tear = undefined;
       else {
         // Only the outward part of the damped response deforms the outline.
         const height =
+          rebound *
           Math.min(10, radius * 0.32, distance * 0.27) *
           Math.exp(-2.1 * u) *
           (1 - u * u) *

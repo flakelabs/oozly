@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { bind } from "../src/dom.ts";
 import { Liquid } from "liquid-gooey";
-export { takeTime } from "./liquid-clock.js";
+export { takeTime, takeCallbacks } from "./liquid-clock.js";
 
 // The observer measures viewport rects. Mount in the actual preview box,
 // outside the scaled SVG container, or the scale would be applied twice.

@@ -4,7 +4,14 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   />
-  <link rel="icon" href="data:," /><title>Oozly — Flake Labs</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ff5015' d='M27 20Q34 30 43 24A12 12 0 1 1 43 40Q34 34 27 44A16 16 0 1 1 27 20Z'/%3E%3C/svg%3E"
+  /><title>Oozly · Liquid UI for the web</title
+  ><meta
+    name="description"
+    content="Drag, split and reconnect live HTML controls with SVG. Explore the source and benchmark Oozly on your own device."
+  />
   <link rel="stylesheet" href="style.css" />
   <body>
     <main id="lab">
@@ -17,93 +24,137 @@
           >Oozly
         </h1>
         <span class="brand">Flake Labs</span>
+        <div class="links">
+          <a href="#interactions">Examples</a><a href="#start">Docs</a
+          ><a href="https://github.com/flakelabs/oozly">GitHub ↗</a>
+        </div>
+        <button id="bench" data-icon="wave">Benchmarks</button>
         <button
           id="theme"
           aria-label="Dark theme"
           aria-pressed="false"
           data-icon="moon"
         ></button>
-        <button id="copy" data-icon="copy">Copy SVG</button>
       </header>
-      <div id="workbench">
-        <nav aria-label="Specimens">
-          <button data-icon="split" aria-pressed="true">Split bar</button>
-          <button data-icon="menu">Menu</button>
-          <button data-icon="tabs">Tabs</button>
-          <button data-icon="cards">Cards</button>
-          <a class="more" href="#interactions">Interactions &#8595;</a>
-        </nav>
-        <section id="stage" aria-label="Interactive specimen">
-          <div class="readout">
-            <span id="number">01</span><span id="name">Split bar</span>
+      <section class="intro">
+        <div>
+          <div class="eyebrow">
+            <i></i> OOZLY &nbsp; / &nbsp; 0.1.0 &nbsp; · &nbsp; EXPERIMENTAL
           </div>
-          <button
-            id="reset"
-            data-icon="reset"
-            aria-label="Reset specimen"
-            title="Reset specimen"
-          ></button>
-          <div id="plane">
-            <svg
-              id="surface"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <defs>
-                <clipPath id="cut"><use href="#shape" /></clipPath>
-              </defs>
-              <path id="shape" />
-              <g id="art" clip-path="url(#cut)"></g>
-              <path id="wire" />
-              <path id="dots" />
-            </svg>
-            <div id="demo"></div>
-            <svg id="guide" aria-hidden="true">
-              <path d="M2 50Q9 13 41 13H58" />
-              <circle cx="2" cy="50" r="2" />
-              <text x="68" y="17">Drag me</text>
-            </svg>
-          </div>
-          <div id="status"><i></i><span>Resting</span></div>
-          <span id="measure"></span>
-        </section>
-        <div id="tips">
-          <span id="instruction"></span
-          ><button id="play" data-icon="play">Replay</button>
+          <h2>Liquid interfaces<span>.</span></h2>
         </div>
-        <section class="panel" aria-label="Rendering controls">
-          <div>
-            <h2>Surface</h2>
-            <div id="modes" class="seg">
-              <button aria-pressed="true">Solid</button><button>Hairline</button
-              ><button>Cutout</button>
+        <p>
+          Pull real HTML controls apart and watch them flow back together. One
+          SVG outline, no blur or WebGL.
+        </p>
+      </section>
+      <div id="workbench">
+        <div class="specbar">
+          <nav aria-label="Specimens">
+            <button data-icon="split" aria-pressed="true">Split bar</button>
+            <button data-icon="menu">Menu</button>
+            <button data-icon="tabs">Tabs</button>
+            <button data-icon="cards">Cards</button>
+          </nav>
+          <button id="copy" title="Copy SVG" data-icon="copy">Copy SVG</button>
+        </div>
+        <div class="console">
+          <div class="sample">
+            <section id="stage" aria-label="Interactive specimen">
+              <div class="readout">
+                <span id="number">01</span><span id="name">Split bar</span>
+              </div>
+              <button
+                id="reset"
+                data-icon="reset"
+                aria-label="Reset specimen"
+                title="Reset specimen"
+              ></button>
+              <div id="plane">
+                <svg
+                  id="surface"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <clipPath id="cut"><use href="#shape" /></clipPath>
+                  </defs>
+                  <path id="shape" />
+                  <g id="art" clip-path="url(#cut)"></g>
+                  <path id="wire" />
+                  <path id="dots" />
+                </svg>
+                <div id="demo"></div>
+                <svg id="guide" aria-hidden="true">
+                  <path d="M2 50Q9 13 41 13H58" />
+                  <circle cx="2" cy="50" r="2" />
+                  <text x="68" y="17">Drag me</text>
+                </svg>
+              </div>
+              <div id="status"><i></i><span>Resting</span></div>
+              <span id="measure"></span>
+            </section>
+            <div id="tips">
+              <span id="instruction"></span
+              ><button id="play" data-icon="play">Replay</button>
             </div>
           </div>
-          <div>
-            <h2>Motion</h2>
-            <div id="physics" class="seg">
-              <button aria-pressed="true">Crisp</button><button>Mercury</button>
+          <section class="panel" aria-label="Rendering controls">
+            <div>
+              <h2>Surface</h2>
+              <div id="modes" class="seg">
+                <button aria-pressed="true">Solid</button
+                ><button>Hairline</button><button>Cutout</button>
+              </div>
             </div>
-          </div>
-          <div class="range">
-            <h2>
-              <label for="reach">Reach</label><output for="reach">42 px</output>
-            </h2>
-            <input id="reach" min="8" max="48" value="42" type="range" />
-          </div>
-          <div>
-            <h2>Geometry</h2>
-            <button id="inspect" aria-pressed="false" data-icon="nodes">
-              Inspect<span></span>
-            </button>
-          </div>
-        </section>
+            <div>
+              <h2>Motion</h2>
+              <div id="physics" class="seg">
+                <button aria-pressed="true">Crisp</button
+                ><button>Mercury</button>
+              </div>
+            </div>
+            <div class="range">
+              <h2>
+                <label for="reach">Reach</label
+                ><output for="reach">42 px</output>
+              </h2>
+              <input id="reach" min="8" max="48" value="42" type="range" />
+            </div>
+            <div>
+              <h2>Geometry</h2>
+              <button id="inspect" aria-pressed="false" data-icon="nodes">
+                Inspect<span></span>
+              </button>
+            </div>
+            <details id="tuning">
+              <summary>Fine-tune motion</summary>
+              <p>
+                Adhesion sets how close the split bar or cards must come to
+                rejoin. Recoil sets how far their edges spring back.
+              </p>
+              <label
+                >Adhesion
+                <input id="adhesion" type="range" min="45" max="92" value="75"
+              /></label>
+              <label
+                >Recoil
+                <input id="rebound" type="range" min="0" max="100" value="100"
+              /></label>
+              <label
+                >Damping
+                <input id="damping" type="range" min="50" max="180" value="100"
+              /></label>
+              <label><input id="half" type="checkbox" /> Half speed</label
+              ><button id="defaults">Restore defaults</button>
+            </details>
+          </section>
+        </div>
       </div>
       <section id="interactions" aria-label="More interactions">
         <div class="subhead">
-          <h2>Interactions</h2>
-          <button id="slow" aria-pressed="false">Slow motion</button
-          ><a class="more" href="#lab">Back to top &#8593;</a>
+          <h2>Examples</h2>
+          <button id="slow" aria-pressed="false">Slow motion</button>
         </div>
         <div class="tests">
           <article id="actions">
@@ -151,14 +202,13 @@
           </article>
           <article id="cursor">
             <h2>
-              <span>03 &middot; Cursor capillary</span
-              ><small>Glide near edges</small>
+              <span>03 &middot; Share link</span><small>Glide near edges</small>
             </h2>
             <div class="rig">
               <svg aria-hidden="true"><path /></svg>
-              <button aria-label="Keyboard shortcut">&#8984;</button
-              ><button>Publish release</button
-              ><button aria-label="Open release preview">&#8599;</button>
+              <button aria-label="Show keyboard shortcut">&#8984;</button
+              ><button>Copy repo link</button
+              ><button aria-label="Open GitHub repository">&#8599;</button>
             </div>
             <output aria-live="polite"
               >Drag inside this area or use the arrow keys.</output
@@ -166,7 +216,7 @@
           </article>
           <article id="dock">
             <h2>
-              <span>04 &middot; Budding dock</span><small>Tap + to split</small>
+              <span>04 &middot; Tool dock</span><small>Tap + for tools</small>
             </h2>
             <div class="rig">
               <svg aria-hidden="true"><path /></svg>
@@ -185,104 +235,171 @@
           </article>
         </div>
       </section>
+      <section id="performance">
+        <div class="eyebrow">DEVICE TESTS &nbsp; / &nbsp; 05</div>
+        <h2>How smooth is it?</h2>
+        <p>
+          Run the same work with different renderers. Compare slow frames,
+          JavaScript time and the longest pause.
+        </p>
+        <div class="routes">
+          <a href="#app"
+            ><small>01</small><strong>Project tracker</strong
+            ><span>Sort, search and close issues</span><b>↗</b></a
+          ><a href="#rapid"
+            ><small>02</small><strong>Rapid input</strong
+            ><span>Switch views in quick succession</span><b>↗</b></a
+          ><a href="#benchmark"
+            ><small>03</small><strong>Scale</strong
+            ><span>Move 10 to 900 pairs</span><b>↗</b></a
+          ><a href="#idle"
+            ><small>04</small><strong>Idle</strong
+            ><span>Check for callbacks at rest</span><b>↗</b></a
+          ><a href="#sustained"
+            ><small>05</small><strong>Sustained load</strong
+            ><span>Move a grid for 30 seconds per renderer</span><b>↗</b></a
+          >
+        </div>
+      </section>
+      <section id="start">
+        <h2>Run it locally</h2>
+        <p>
+          Requires Node.js and npm. Serve the generated
+          <code>public/</code> folder on any static host.
+        </p>
+        <pre><code>git clone https://github.com/flakelabs/oozly.git
+cd oozly
+npm ci
+npm run build
+npm run preview</code></pre>
+        <a href="https://github.com/flakelabs/oozly#readme"
+          >API and examples ↗</a
+        >
+      </section>
       <footer>
-        <span>Flake Labs <b>/</b> Oozly <b>0.1.0</b></span
-        ><button id="bench" data-icon="wave">Benchmark</button>
+        <span>Flake Labs &nbsp; / &nbsp; Oozly</span
+        ><a href="#lab">Back to top ↑</a>
       </footer>
     </main>
     <dialog id="benchmark" aria-labelledby="benchmark-title">
       <form method="dialog">
         <button data-icon="close" aria-label="Close"></button>
       </form>
-      <h2 id="benchmark-title">Frame timing</h2>
+      <h2 id="benchmark-title">Benchmarks</h2>
       <div class="seg" id="workloads" role="group" aria-label="Benchmark scene">
-        <button aria-pressed="true">Grid</button
-        ><button aria-pressed="false">Interface</button
-        ><button aria-pressed="false">App</button>
+        <button aria-pressed="true">Scale</button
+        ><button hidden aria-pressed="false">Mixer</button
+        ><button aria-pressed="false">App</button
+        ><button aria-pressed="false">Rapid</button
+        ><button aria-pressed="false">Idle</button
+        ><button aria-pressed="false">Sustained</button>
       </div>
-      <div id="bench-controls">
-        <label id="load"
-          >Pairs
-          <select id="pairs">
-            <option>10</option>
-            <option>25</option>
-            <option>50</option>
-            <option selected>100</option>
-            <option>225</option>
-            <option>400</option>
-            <option>900</option>
-          </select></label
-        >
-        <select aria-label="Preview renderer" id="preview-mode"></select>
-        <button id="run">Run all</button>
-      </div>
-      <label class="batch"
-        ><input type="checkbox" id="batch" checked />Group nearby pairs</label
-      >
-      <label class="batch"
-        ><input type="checkbox" id="duel" />Only Oozly and Liquid Gooey</label
-      >
-      <label class="batch" hidden
-        ><input type="checkbox" id="tracked" />Track HTML for both</label
-      >
-      <label class="batch" hidden
-        ><input type="checkbox" id="more-filters" />Include gooey-react and
-        local blur</label
-      >
-      <section id="inbox" hidden aria-label="Project inbox simulation">
-        <div id="app-run" hidden>
-          <span></span><button id="cancel-app">Stop</button>
-        </div>
-        <div id="workspace"></div>
-        <p>
-          Simulated inbox · Swipe left to finish an issue or tap avatars to
-          select several. Replies stay on this page. Plain runs without the
-          effect.
-        </p>
-      </section>
-      <div id="grid-scene"></div>
-      <section id="mixer" hidden aria-label="Simulated loop mixer">
-        <div class="tape">
-          <button
-            id="listen"
-            aria-label="Play simulation"
-            aria-pressed="false"
-          ></button>
-          <div class="track">
-            <div>
-              <strong>Loop mixer</strong><span id="timecode">0.00 s</span>
-            </div>
-            <svg
-              viewBox="0 0 256 36"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            ></svg>
+      <p id="scenario"></p>
+      <div class="bench-layout">
+        <div class="setup">
+          <div id="bench-controls">
+            <label id="load"
+              >Pairs
+              <select id="pairs">
+                <option>10</option>
+                <option>25</option>
+                <option>50</option>
+                <option selected>100</option>
+                <option>225</option>
+                <option>400</option>
+                <option>900</option>
+              </select></label
+            >
+            <select aria-label="Preview renderer" id="preview-mode"></select>
+            <button id="run">Run all</button>
           </div>
+          <label class="batch"
+            ><input type="checkbox" id="batch" checked />Group nearby
+            pairs</label
+          >
+          <label class="batch"
+            ><input type="checkbox" id="duel" />Only Oozly and Liquid
+            Gooey</label
+          >
+          <label class="batch" hidden
+            ><input type="checkbox" id="tracked" />Track HTML for both</label
+          >
+          <label class="batch" hidden
+            ><input type="checkbox" id="more-filters" />Include gooey-react and
+            local blur</label
+          >
+          <div class="rounds">
+            <label
+              >Runs per renderer
+              <select id="rounds">
+                <option>1</option>
+                <option>3</option>
+                <option>5</option>
+              </select></label
+            ><button hidden id="stop-all">Stop</button>
+          </div>
+          <section id="inbox" hidden aria-label="Project inbox simulation">
+            <div id="app-run" hidden>
+              <span></span><button id="cancel-app">Stop</button>
+            </div>
+            <div id="workspace"></div>
+            <p>
+              Simulated project tracker. Tap avatars for bulk actions or swipe
+              an issue left. Changes stay in this preview.
+            </p>
+          </section>
+          <div id="grid-scene"></div>
+          <section id="mixer" hidden aria-label="Simulated loop mixer">
+            <div class="tape">
+              <button
+                id="listen"
+                aria-label="Play simulation"
+                aria-pressed="false"
+              ></button>
+              <div class="track">
+                <div>
+                  <strong>Loop mixer</strong><span id="timecode">0.00 s</span>
+                </div>
+                <svg
+                  viewBox="0 0 256 36"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                ></svg>
+              </div>
+            </div>
+            <div id="channels"></div>
+            <div class="transport">
+              <span>Simulation · No audio</span
+              ><button id="mixReset">Reset mix</button>
+            </div>
+          </section>
         </div>
-        <div id="channels"></div>
-        <div class="transport">
-          <span>Simulation · No audio</span
-          ><button id="mixReset">Reset mix</button>
-        </div>
-      </section>
-      <div id="progress" role="status"></div>
+        <div class="report">
+          <div class="report-head">
+            <strong>Frame timing</strong><span id="record">Ready</span>
+          </div>
+          <div id="progress" role="status"></div>
 
-      <div id="readings">
-        <div id="results"></div>
-        <div id="stutters"></div>
-        <div id="fps-note"></div>
+          <div id="readings">
+            <div id="results"></div>
+            <div id="stutters"></div>
+            <div id="fps-note"></div>
+            <div id="traces"></div>
+            <button hidden id="export">Download results ↓</button>
+          </div>
+          <p id="app-help" hidden>
+            JS includes React updates and the effect’s animation callbacks. Slow
+            counts gaps over 25 ms. FPS counts browser callbacks. Downloads and
+            touch latency are outside this test.
+          </p>
+          <p id="timing-help">
+            Liquid Gooey 0.2.2 tracks HTML. Oozly uses coordinates unless you
+            select HTML tracking. JS includes the measured animation callbacks.
+            FPS counts browser callbacks. Slow shows the share of gaps over 25
+            ms between callbacks. The screen may refresh at a different rate.
+          </p>
+        </div>
       </div>
-      <p id="app-help" hidden>
-        JS includes React updates and the effect’s animation callbacks. Slow
-        counts gaps over 25 ms. FPS counts browser callbacks. Downloads and
-        touch latency are outside this test.
-      </p>
-      <p id="timing-help">
-        Liquid Gooey 0.2.2 tracks HTML. Oozly uses coordinates unless you select
-        HTML tracking. JS includes both renderers’ frame callbacks. FPS counts
-        browser callbacks. Slow shows the share of long gaps between callbacks.
-        The screen may refresh at a different rate.
-      </p>
     </dialog>
     <dialog id="fallback">
       <form method="dialog">

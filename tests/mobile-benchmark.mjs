@@ -81,16 +81,19 @@ try {
   await $("#pairs").selectOption("100");
   await $("#batch").uncheck();
   await $("#run").tap();
-  for (const count of [1, 100]) {
-    await page.waitForFunction(
-      (n) => document.querySelectorAll("#stress [filter]").length === n,
-      count,
-    );
-    assert.equal(await $("#stress circle").count(), 200);
-  }
-  await page.waitForFunction(
-    () => document.querySelectorAll("#stress path").length === 100,
-  );
+  // Runs are shuffled. Observe each surface without assuming its position.
+  await page.waitForFunction(() => {
+    const seen = (window.seen ??= new Set());
+    const filters = document.querySelectorAll("#stress [filter]").length;
+    if (
+      document.querySelectorAll("#stress circle").length === 200 &&
+      [1, 100].includes(filters)
+    )
+      seen.add(filters);
+    if (document.querySelectorAll("#stress path").length === 100)
+      seen.add("paths");
+    return seen.size === 3;
+  });
   await $("#benchmark form button").tap();
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   assert.equal(await $("#stress path").count(), 0);

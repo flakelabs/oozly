@@ -15,6 +15,10 @@ The supplied interaction screenshot informed the two-column layout, split contro
 - [Creative Gooey Effects](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/) and [CSS Blob Recipes](https://o-rex.com/css-blob-recipes/) describe grouping shapes for a single blur and contrast operation. We included that approach because a separate filter per pair proved expensive on one phone. The examples don’t predict timing on other devices. See MDN on [Gaussian blur](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feGaussianBlur) and [color matrices](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feColorMatrix) for the two filter stages.
 - The [react-spring](https://github.com/pmndrs/react-spring) and [gooey-react](https://github.com/luukdv/gooey-react) READMEs link to examples. We chose a small inline comparison so the outline is visible before setup. It samples the solver at selected positions and shows a static version with [reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion). It illustrates geometry only.
 
+## Public lab design
+
+Checked 20 December 2026 from first-party page text. [Motion examples](https://motion.dev/examples) puts individual interactions near their code. Four examples fit here without a filter system. [Speedometer](https://www.browserbench.org/Speedometer3.1/about.html) describes replaying user actions in web applications. We use a fixed project workflow to keep work comparable. Oozly times callback intervals, so its scores cannot be compared with Speedometer. The [TX–6 control description](https://teenage.engineering/products/tx-6) informed the compact tuning panel. [Linear’s redesign notes](https://linear.app/now/how-we-redesigned-the-linear-ui) informed the quieter project toolbar. The tracker is a simulated local dataset with original controls. No product graphics were reused.
+
 ## Mercury motion
 
 Sources checked 20 December 2026. These are motion cues for a two-dimensional outline. The effect does not conserve volume or predict a particular fluid.
@@ -26,7 +30,11 @@ Sources checked 20 December 2026. These are motion cues for a two-dimensional ou
 
 ## Timing method
 
-The lab samples browser callbacks for one second before animation. It then runs each renderer for three seconds in Grid, four in Interface or nine in App, excluding the first 400 ms of each run. The order rotates after completed tests. All effects use the same time-dependent targets. Slower renderers sample fewer positions.
+The lab samples browser callbacks for one second. Each renderer then runs for three seconds in Scale, four in the legacy mixer, five in Idle, six in Rapid, nine in App or 30 in Sustained. The measurements exclude the first 400 ms of each run. The first order is shuffled. Further rounds within a comparison rotate it by one place. All renderers use the same time-dependent targets. Slower renderers sample fewer positions.
+
+The tables pool all recorded intervals for each renderer. JS time is weighted by interval count. The graph shows peak gaps in successive groups of intervals, with the same vertical scale across renderers. The horizontal axis follows sample order, so rows can represent different interval counts. The JSON export retains each run and all its measured gaps. If a run with at least 20 intervals averages over 120% of the initial baseline, the lab suggests repeating the test. This is a diagnostic heuristic. It cannot identify what changed. The fixed 25 ms threshold can flag even a steady browser cadence below 40 callbacks per second.
+
+Rapid issues 30 view switches 160 ms apart, including interruptions to the previous transition. Idle keeps the app still and counts calls to instrumented requestAnimationFrame callbacks from the comparison bundle. This excludes the driver's own animation loop and cannot detect timer polling, painting or device power use.
 
 The grid uses radius-10 circles and a break distance of 10 SVG units. The original 100-pair grid used a single path. The current grid can group nearby pairs in 800 × 400 tiles. Direct Oozly, gooey-react and the two custom blur renderers use a 2.4× logical grid scaled to the preview so the 12 px gooey-react filter has enough coverage. Earlier measurements predate this change. Both custom blur runs use standard deviation 4, an alpha multiplier of 20 and offset −8. The mixer switches to 48 px rounded controls with standard deviation 9.6 for those two runs. The gooey-react wrapper uses its own defaults in both scenes. The exact silhouettes and separation points differ.
 
@@ -127,13 +135,13 @@ The driver switches to Mine, sorts by priority, scrolls, searches for “search�
 
 ### What to compare
 
-**Plain** keeps the React updates, shapes, conversations and list. It paints two ordinary rounded HTML elements in each control. Compare it with the other rows to see how much of the frame budget the app already uses. Each group has its own pair of shapes behind the labels and hit targets. Look at the search and sort controls, the view indicator, the action dock, the swipe action, the thread controls and the reply field.
+**Plain** keeps the React updates, shapes, conversations and list. It paints two ordinary rounded HTML elements in each control. Compare it with the other rows to see how much of the frame budget the app already uses. Each group has its own pair of shapes behind the labels and hit targets. Only the active view indicator and the toolbar for selected issues use the effect. The other controls are ordinary HTML. Earlier inbox measurements used more animated controls and are not directly comparable.
 
 - **Oozly DOM** binds one SVG path to each pair. **Liquid Gooey** observes the same targets in a local group, with blur set to one sixth of the control height.
 - The optional **gooey-react** run uses its [weak preset](vendor/gooey-react/index.cjs) with an 8 px blur to retain smaller controls. **Local blur** applies a custom SVG filter per control with the same blur radius as Liquid Gooey and an alpha multiplier of 20 with offset −8. The shapes and separation points can differ.
 - The [browser test](tests/app.mjs) checks scroll position, query, replies, issue titles and counts, selection and shape transforms at nine checkpoints for all five renderers. Run `node tests/app.mjs http://127.0.0.1:5174/ --full` to time all five in Chrome.
 
-Read the [timing method](#timing-method) before comparing devices. The reported JavaScript time includes the synchronous React render and measured library callbacks. It does not capture every asynchronous task, GPU work or final display timing. This local test excludes network responses and physical input latency. Repeat the test to rotate order and check variation before attributing a difference to the effect.
+Read the [timing method](#timing-method) before comparing devices. The reported JavaScript time includes the synchronous React render and measured library callbacks. It does not capture every asynchronous task, GPU work or final display timing. This local test excludes network responses and physical input latency. Select multiple rounds to rotate order and check variation before attributing a difference to the effect.
 
 ### Inbox replay check, 20 December 2026
 

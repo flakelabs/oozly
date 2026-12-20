@@ -1,9 +1,9 @@
-﻿import { build } from "esbuild";
+import { build } from "esbuild";
 import { gzipSync } from "node:zlib";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import gooey from "./vendor/gooey-react/index.cjs";
-import { copyFile, readFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 const base = { bundle: true, minify: true, format: "esm", target: "es2022" };
 const result = await build({
   ...base,
@@ -74,3 +74,33 @@ await build({
       "*/",
   },
 });
+
+/* Fetch the standalone examples only when someone asks for their HTML. */
+const examples = await build({
+  stdin: {
+    contents:
+      'import "./lab/interactions.js";import {mountIcons} from "./lab/icons.js";mountIcons();',
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  write: false,
+  format: "iife",
+  target: "es2022",
+});
+const page = await readFile("lab/index.html", "utf8");
+const gallery = page.match(/<section id="interactions"[\s\S]*?<\/section>/)[0];
+const fallback = page.match(/<dialog id="fallback"[\s\S]*?<\/dialog>/)[0];
+const style = (await readFile("lab/style.css", "utf8")).replace(
+  /@font-face\s*\{[^}]*\}/g,
+  "",
+);
+const standalone = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Oozly example</title>
+<!-- Oozly by Flake Labs · https://github.com/flakelabs/oozly -->
+<style>${style}
+body{font-family:Arial,sans-serif}.subhead,.tests article:not(#__example__){display:none!important}
+#interactions{border:none;padding:0;max-width:620px;margin:24px auto}.tests{display:block}
+</style><body>${gallery}${fallback}<script>${examples.outputFiles[0].text}</script></body></html>`;
+await writeFile(
+  "public/examples.js",
+  "window.oozlyExample=" + JSON.stringify(standalone) + ";",
+);

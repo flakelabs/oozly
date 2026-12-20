@@ -39,10 +39,10 @@ for (const engine of [chromium, webkit]) {
       ["grid", 100],
       ["mixer", 3],
     ]) {
-      if (scene === "mixer")
-        await page
-          .getByRole("button", { name: "Interface", exact: true })
-          .tap();
+      if (scene === "mixer") {
+        await page.goto(url + "#liquid");
+        await $("#tracked").check();
+      }
       await $("#preview-mode").selectOption({ label: "Oozly DOM" });
       await page.waitForSelector("[data-oozly-svg] path[d]");
       assert.equal(await $("[data-oozly-svg] path[d]").count(), n);

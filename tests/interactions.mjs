@@ -31,7 +31,7 @@ for (const engine of [chromium, webkit]) {
       path: "coverage/" + engine.name() + "tests.png",
       fullPage: true,
     });
-    await tap("#dock button:last-child");
+    await tap("#dock .rig button:last-child");
     assert.match(await $("#dock output").innerText(), /Share/);
     await page.keyboard.press("Escape");
     await tap("#action-list button:first-child");
@@ -52,7 +52,7 @@ for (const engine of [chromium, webkit]) {
       await $(".settings button:last-child").getAttribute("aria-checked"),
       "true",
     );
-    await $("#cursor button:first-of-type").press("ArrowDown");
+    await $("#cursor .rig button:first-of-type").press("ArrowDown");
     await page.waitForTimeout(300);
     assert.match(await $("#cursor .rig>svg path").getAttribute("d"), /C/);
     await tap(".settings button:first-child");
@@ -77,9 +77,9 @@ for (const engine of [chromium, webkit]) {
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await tap(".hub");
-    await tap("#dock button:nth-of-type(2)");
+    await tap("#dock .rig button:nth-of-type(2)");
     assert.match(await $("#dock output").textContent(), /Pen/);
-    await tap('a[href="#lab"]');
+    await tap('footer a[href="#lab"]');
     await $(".chip").waitFor({ state: "visible" });
     await tap('a[href="#interactions"]');
     await tap(".action-toggle");

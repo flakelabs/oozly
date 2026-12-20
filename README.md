@@ -11,7 +11,7 @@ Oozly is an experiment in smooth liquid UI on mobile. It calculates the join bet
 
 Watch the outline where the button pulls away. Both versions use the same path at every step. The [preview generator](docs/artwork.mjs) samples Oozly’s geometry and recoil, then interpolates between poses.
 
-The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.85 kB gzipped**. Bundling all core exports and the optional Mercury module together measures **5.42 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
+The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.88 kB gzipped**. Bundling all core exports and the optional Mercury module together measures **5.51 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
 
 ## Performance
 
@@ -53,21 +53,30 @@ npm run preview
 
 In the [playground](http://127.0.0.1:5174/), choose **Hairline** and drag the orange button around a corner. **Inspect** shows the control handles and the span between the two curve midpoints. The narrowest part of the join can be elsewhere.
 
-Try the menu, switches and dock in [Interactions](http://127.0.0.1:5174/#interactions). Slow motion affects this grid only. Open [Frame timing](http://127.0.0.1:5174/#benchmark) to compare Oozly, Liquid Gooey, gooey-react, a shared blur and one blur per pair. Select a renderer after the run to compare the same frame.
+Try the menu, switches and dock in [Examples](http://127.0.0.1:5174/#interactions). Slow motion affects this grid only. Copy HTML gives you a standalone page with the selected example and shared interaction code. Open [Frame timing](http://127.0.0.1:5174/#benchmark) to compare Oozly, Liquid Gooey, gooey-react, a shared blur and one blur per pair. Select a renderer after the run to compare the same frame.
 
-For stutters, check **1% low** and **Worst** together. The first summarizes the slowest 1% of callback gaps in FPS. The second shows the longest pause in milliseconds. **Min** and **Max** are single-interval rates. [How the benchmark calculates FPS](NOTES.md#timing-method).
+### Benchmark scenes
 
-In the [mixer](http://127.0.0.1:5174/#mixer), press play or drag a fader. The simulation is silent. **Run all** replays the same automated mix with each renderer. It measures animation callbacks and JavaScript update time. It doesn’t measure touch latency.
+- [Project tracker](http://127.0.0.1:5174/#app) starts with 800 simulated issues. Create an issue, search, reply or swipe left to close one. Tap avatars to select several. Only the view indicator and bulk toolbar use liquid effects. **Run app** replays the same nine seconds with Oozly DOM, Liquid Gooey and Plain. Plain includes the rest of the app. You can also include gooey-react and local SVG blur. [Workload and limits](NOTES.md#project-inbox-benchmark).
+- [Rapid](http://127.0.0.1:5174/#rapid) switches project views 30 times during a six-second replay.
+- [Scale](http://127.0.0.1:5174/#benchmark) animates 10 to 900 pairs for three seconds per renderer. [Sustained](http://127.0.0.1:5174/#sustained) extends each run to 30 seconds.
+- [Idle](http://127.0.0.1:5174/#idle) holds the tracker still and counts instrumented effect callbacks after warm-up. It cannot measure power use.
 
-Open the [project inbox](http://127.0.0.1:5174/#app) to try the effects in a working React app. Search 800 simulated issues, reply in a thread, swipe an issue to Done or tap avatars to select several. All changes stay in the demo. **Run app** replays the same nine seconds of activity with Oozly DOM, Liquid Gooey and the plain controls. Use **Plain** to see what the app costs by itself. The optional comparison adds gooey-react and a local SVG blur. [Workload and limits](NOTES.md#project-inbox-benchmark).
+Select one, three or five runs per renderer. The first order is shuffled and each subsequent round rotates it. Download the JSON to inspect the individual runs and frame intervals. Results stay on your device.
 
-The build writes a standalone site to `public/`. Rebuild after edits. You can also open its index file directly.
+For stutters, read **1% low** and **Worst** together. The first summarizes the slowest 1% of callback gaps in FPS. The second shows the longest pause in milliseconds. **Min** and **Max** are single-interval rates. [How the benchmark calculates FPS](NOTES.md#timing-method).
+
+The [legacy mixer](http://127.0.0.1:5174/#mixer) remains available for reproducing earlier tests.
+
+### Self-hosting
+
+Run `npm start` after `npm ci` to build and serve locally. For a static deployment, run `npm ci && npm run build` and publish the contents of `public/` together. Keep the trailing slash when serving under a subdirectory. The app uses relative asset URLs and hash navigation. It needs no server-side routing or external font service. Rebuild after edits.
 
 For a trusted local network, pass this computer's LAN IPv4 address to `node serve.mjs`. The server listens on loopback and that interface, limits requests to the local subnet and serves only the built assets. Anyone on that subnet can see the demo. Stop it with Ctrl+C when running in a terminal.
 
 ### Compare with Liquid Gooey
 
-Open the [two-renderer mixer](http://127.0.0.1:5174/#liquid) and press **Compare**. Then try the [100-pair grid with HTML tracking](http://127.0.0.1:5174/#tracked). Keep the tab visible. Repeat the run to reverse the order.
+Open the [two-renderer mixer](http://127.0.0.1:5174/#liquid) and press **Compare**. Then try the [100-pair grid with HTML tracking](http://127.0.0.1:5174/#tracked). Keep the tab visible. Choose three runs to alternate the starting renderer.
 
 - With **Track HTML for both** on, Oozly DOM and Liquid Gooey each measure the same moving HTML boxes.
 - With it off, Oozly gets the positions directly and can combine nearby pairs. Liquid Gooey still measures the elements. Use this comparison if your app already knows where everything is.
@@ -94,7 +103,7 @@ path.setAttribute('d', connect(bar, button, { distance: 42, tension: 0.6 }))
 ```
 
 - Use `solve` to inspect the path, signed gap estimate, connection state and control points. A positive gap measures separation. Negative values indicate overlap and do not measure penetration depth. Radii clamp to half the shorter dimension.
-- Use `pair()` once per animated pair. Call the returned function with the same arguments as `solve`. It joins below 75% of the break distance and returns a one-frame `snapped` flag when it separates. The defaults are design choices. Higher tension broadens the join.
+- Use `pair()` once per animated pair. Call the returned function with the same arguments as `solve`. By default it joins below 75% of the break distance and returns a one-frame `snapped` flag when it separates. Pass a fraction in (0, 1] to pair to adjust the rejoin threshold. Higher tension broadens the join.
 - For movement, `step(state, target, seconds, spring)` updates a mutable object with `value` and `velocity`. It returns whether the spring is moving. A `scheduler(draw)` starts with `wake()` and keeps requesting frames while draw returns true. Call `stop()` on teardown.
 - In React, import `OozlyPath` from `./dist/react/index.js` and place it inside an SVG. Supply `first`, `second`, optional `options` and ordinary SVG path props.
 - With existing HTML, import `bind` from `./dist/dom.js` and call `bind(path, firstElement, secondElement, { radii: [32, 32] })`. Use a borderless, unscaled SVG without a viewBox or intermediate transforms. It observes resize, page scroll and scrolls inside containers that hold the targets or the SVG. For motion driven by a separate scrolling panel, call `refresh()` when that panel scrolls. Active bindings share one animation callback and read all positions before writing any paths. When everything scrolls together, the adapter reuses the previous geometry. Call `refresh()` after a position change or bracket a CSS animation with `track(true)` and `track(false)`. Call `destroy()` when removing the elements.
@@ -105,7 +114,7 @@ Try [Mercury in the lab](http://127.0.0.1:5174/#mercury). On Split bar or Cards,
 
 For this behavior, create one `liquidPair()` per pair from `./dist/liquid.js`. Call it with `(a, b, elapsedSeconds, options)` on each movement. Start with zero elapsed time. Keep requesting frames while the result's `active` flag is true, even if the pointer stops. Use `path` for the outline and `snapped` for a one-frame break signal.
 
-Here `distance` sets where thinning starts. A fast pull breaks the bridge by 1.55 times that distance. It can rejoin below 75%. Pass `reducedMotion: true` for immediate transitions. The timings are tuned for controls and the [physics notes](NOTES.md#mercury-motion) explain their limits. The lab benchmarks still measure their original renderers.
+Here `distance` sets where thinning starts. A fast pull breaks the bridge by 1.55 times that distance. It can rejoin below 75%. Set `adhesion` in (0, 1] for the rejoin threshold and `rebound` from 0 to 1 for the recoil strength. Pass `reducedMotion: true` for immediate transitions. The timings are tuned for controls and the [physics notes](NOTES.md#mercury-motion) explain their limits. The lab benchmarks still measure their original renderers.
 
 ## Repeated circles
 
@@ -138,7 +147,7 @@ Submit every pair on each frame. The first center chooses a tile. Each tile uses
 
 The engine supports two axis-aligned boxes with one circular corner radius each. It preserves lines and circular corners, then uses two cubic segments per side of the join. Handle lengths and the pinch are art directed. Extreme size differences, coincident edges and subpixel geometry remain research cases. The solver can fall back to independent outlines on ambiguous intersections.
 
-The cursor and dock combine overlapping filled pairs. The Actions panel has its own narrow connector between the two flat edges. Their outlines would show internal seams. Multi-object perimeter tracing remains future work. Cutout clips generated line artwork. Copy SVG exports the surface alone. The action controls in the grid simulate releases and tool choices locally. No data leaves the page.
+The cursor and dock combine overlapping filled pairs. The Actions panel has its own narrow connector between the two flat edges. Their outlines would show internal seams. Multi-object perimeter tracing remains future work. Cutout clips generated line artwork. Copy SVG exports the surface alone. The dock simulates tool selection. The share controls copy or open the public repository link.
 
 ## Checks
 
@@ -153,4 +162,4 @@ See [research and measurement notes](NOTES.md).
 
 ## License
 
-[MIT](LICENSE). The optional benchmark bundle includes [Liquid Gooey 0.2.2](https://www.npmjs.com/package/liquid-gooey/v/0.2.2), React, React DOM and Scheduler under the MIT license. Grid and Interface use the default filter from [gooey-react 1.1.0](vendor/gooey-react/LICENSE) rendered at build time. App uses its React component with the weak preset. The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.
+[MIT](LICENSE). The optional benchmark bundle includes [Liquid Gooey 0.2.2](https://www.npmjs.com/package/liquid-gooey/v/0.2.2), React, React DOM and Scheduler under the MIT license. Scale and the legacy mixer use the default filter from [gooey-react 1.1.0](vendor/gooey-react/LICENSE) rendered at build time. App uses its React component with the weak preset. The lab uses Geist and Geist Mono under the SIL Open Font License. The build includes their license files alongside the fonts.

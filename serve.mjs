@@ -10,6 +10,7 @@ const port = 5174;
 const files = new Map([
   ["/", "text/html"],
   ["/index.html", "text/html"],
+  ["/examples.js", "text/javascript"],
   ["/main.js", "text/javascript"],
   ["/liquid.js", "text/javascript"],
   ["/style.css", "text/css"],

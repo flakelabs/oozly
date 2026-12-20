@@ -253,7 +253,7 @@ function intersections(a: Shape, b: Shape, r: number) {
 }
 
 export function solve(a: Box, b: Box, options?: Options) {
-  return trace(a, b, options, false);
+  return trace(a, b, options, 1);
 }
 
 // Reject approaching pairs before constructing a bridge they cannot yet use.
@@ -261,7 +261,7 @@ export function trace(
   first: Box,
   second: Box,
   { distance = 42, tension = 0.6 }: Options = {},
-  approaching: boolean,
+  threshold: number,
 ) {
   if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(tension))
     throw RangeError("Expected positive distance and finite tension");
@@ -275,7 +275,7 @@ export function trace(
     curves: [] as Curve[],
     joined: false,
   });
-  if (g >= (approaching ? distance * 0.75 : distance)) return separate();
+  if (g >= distance * threshold) return separate();
   if (g <= 0) {
     if (contains(a, b))
       return { path: single(a), gap: g, curves, joined: true };

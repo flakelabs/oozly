@@ -1,4 +1,4 @@
-﻿import {
+import {
   connect,
   gap,
   rounded,
@@ -186,15 +186,15 @@ const actions = scheduler((dt) => {
 function feedback(id, message) {
   $(id + " output").textContent = message;
 }
-async function copy(text) {
+async function copy(text, id = "#actions") {
   try {
     await navigator.clipboard.writeText(text);
-    feedback("#actions", "Copied");
+    feedback(id, "Copied");
   } catch {
     $("#fallback h2").textContent = "Copy this text";
-    $("textarea").value = text;
+    $("#fallback textarea").value = text;
     $("#fallback").showModal();
-    $("textarea").select();
+    $("#fallback textarea").select();
   }
 }
 function command(i) {
@@ -367,16 +367,16 @@ pad.onpointerleave = () => {
 window.addEventListener("scroll", () => (bounds = null), true);
 targets.forEach((el, i) => {
   place(el, boxes[i]);
-  el.onclick = () =>
-    feedback(
-      "#cursor",
-      [
-        "Shortcut selected",
-        "Release preview only · nothing published",
-        "Preview selected",
-      ][i],
-    );
+  el.onclick = () => {
+    const url = "https://github.com/flakelabs/oozly";
+    if (i === 0)
+      feedback("#cursor", "Press C here to copy the repository link.");
+    if (i === 1) copy(url, "#cursor");
+    if (i === 2) window.open(url, "_blank", "noopener,noreferrer");
+  };
   el.onkeydown = (e) => {
+    if (e.key.toLowerCase() === "c" && !e.ctrlKey && !e.metaKey && !e.altKey)
+      targets[1].click();
     const d = {
       ArrowLeft: [-10, 0],
       ArrowRight: [10, 0],
@@ -518,3 +518,13 @@ actions.wake();
 cursor.wake();
 dock.wake();
 tools.forEach((el) => (el.inert = true));
+
+export const replayExamples = {
+  actions: () => menu(!expanded),
+  switches: () => select((current + 1) % times.length),
+  cursor: () => {
+    point(172, 66);
+    point(252, 98);
+  },
+  dock: () => expand(!opened),
+};
