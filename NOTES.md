@@ -15,6 +15,15 @@ The supplied interaction screenshot informed the two-column layout, split contro
 - [Creative Gooey Effects](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/) and [CSS Blob Recipes](https://o-rex.com/css-blob-recipes/) describe grouping shapes for a single blur and contrast operation. We included that approach because a separate filter per pair proved expensive on one phone. The examples don’t predict timing on other devices. See MDN on [Gaussian blur](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feGaussianBlur) and [color matrices](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feColorMatrix) for the two filter stages.
 - The [react-spring](https://github.com/pmndrs/react-spring) and [gooey-react](https://github.com/luukdv/gooey-react) READMEs link to examples. We chose a small inline comparison so the outline is visible before setup. It samples the solver at selected positions and shows a static version with [reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion). It illustrates geometry only.
 
+## Mercury motion
+
+Sources checked 20 December 2026. These are motion cues for a two-dimensional outline. The effect does not conserve volume or predict a particular fluid.
+
+- [A stretching liquid bridge with a receding contact line](https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/abs/motion-stability-and-breakup-of-a-stretching-liquid-bridge-with-a-receding-contact-line/F3BEA41659C5243A7D4C9EE633FC946A), abstract. The authors describe an initial gradual stretch followed by rapid pinch-off as the bridge loses stability. In the lab, crossing Reach starts a timer. Letting that timer continue under a still pointer and allowing a reversal to interrupt it are interaction choices.
+- [Plethora of transitions during breakup of liquid filaments](https://www.damtp.cam.ac.uk/user/hinch/publications/PNAS-2015.pdf), equation 1 and discussion of transitions. In the inertial regime, minimum neck radius scales with the remaining time to the power of two-thirds. Other regimes follow different laws. We feed a cube root into a curve that closes quadratically. The result only approximates the trend because the attachment points also move.
+- [Droplet oscillation dynamics](https://link.springer.com/article/10.1007/s00348-024-03926-6), free-drop oscillation frequency. At fixed density and surface tension, the characteristic time scales with radius to the power of 1.5. We use half the smaller control's short side as a proxy for radius. At 32 CSS pixels the pinch takes 75 ms and the recoil ends after 260 ms. We limit the time multiplier to 0.6–1.6 so small controls stay legible and large cards settle promptly.
+- [Mercury drop experiment](https://sovietrxiv.org/items/ru-197001.06320), figure 1 and accompanying observations. A flattened mercury drop in hydrochloric acid oscillated as it rounded out during brief weightlessness. We borrowed the fading oscillation and confined it to the edges that tore. The experiment supplies no UI timing values.
+
 ## Timing method
 
 The lab samples browser callbacks for one second before animation. It then runs each renderer for three seconds in Grid, four in Interface or nine in App, excluding the first 400 ms of each run. The order rotates after completed tests. All effects use the same time-dependent targets. Slower renderers sample fewer positions.
@@ -64,7 +73,7 @@ The [Camon 30 specifications](https://www.tecno-mobile.com/iq-en/phones/tech-spe
 
 ## DOM binding replay
 
-On 20 December 2026, `node tests/bindings.mjs 1ec7b30` replayed 80 pairs of absolutely positioned buttons sharing one SVG in a 1024 × 640 desktop viewport. Each pair had a 52 × 28 pill and a 28 × 28 button. One moved horizontally each frame. This isolates the DOM adapter change by using the same geometry code with both adapters. It differs from the lab’s equal-circle test and does not compare filters.
+On 20 December 2026, `node tests/bindings.mjs 1ec7b30` replayed 80 pairs of absolutely positioned buttons sharing one SVG in a 1024 × 640 desktop viewport. Each pair had a 52 × 28 pill and a 28 × 28 button. One moved horizontally each frame. That run used the same geometry code with both adapters to isolate the DOM adapter change. The current replay script loads each revision’s geometry as well as its adapter. It differs from the lab’s equal-circle test and does not compare filters.
 
 Each browser ran the older, batched, batched and older adapters in that order. Each run counted 90 intervals after 15 warm-up frames. The script times Oozly’s callbacks including DOM measurements, path writes and any synchronous layout. Instrumentation adds overhead. It checks that the final paths match.
 

@@ -1,21 +1,12 @@
-﻿import { rounded, solve, type Box, type Options } from "./geometry.js";
+﻿import { trace, type Box, type Options } from "./geometry.js";
 
 // Keep adhesion state local to a pair. The additional travel on release
 // prevents rapid toggling when the pointer rests at the merge threshold.
 export function pair() {
   let joined = false;
   return (a: Box, b: Box, options: Options = {}) => {
-    const distance = options.distance ?? 42,
-      was = joined;
-    const result = solve(a, b, options);
-    if (!was && result.joined && result.gap >= distance * 0.75)
-      return {
-        ...result,
-        path: rounded(a) + rounded(b),
-        joined: false,
-        curves: [],
-        snapped: false,
-      };
+    const was = joined,
+      result = trace(a, b, options, !was);
     joined = result.joined;
     return { ...result, snapped: was && !joined };
   };

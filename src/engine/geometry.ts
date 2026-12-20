@@ -218,8 +218,20 @@ function intersections(a: Shape, b: Shape, r: number) {
       }
     }
   }
-  if (!a.disk) lines(a, b, ra, rb, false);
-  if (!b.disk) lines(b, a, rb, ra, true);
+  // Aligned capsules of equal height only intersect on their facing caps
+  // when the chord lies strictly between the two inner segments.
+  const span = max(b.l - a.u, a.l - b.u);
+  if (!(
+    a.t === a.b &&
+    b.t === b.b &&
+    a.t === b.t &&
+    a.r === b.r &&
+    span > 0 &&
+    span * span > rb * rb - ra * ra + EPS
+  )) {
+    if (!a.disk) lines(a, b, ra, rb, false);
+    if (!b.disk) lines(b, a, rb, ra, true);
+  }
   for (let i = 0; i < (a.disk ? 1 : 4); i++)
     for (let j = 0; j < (b.disk ? 1 : 4); j++) {
       const p = a.corners[i],
@@ -240,10 +252,16 @@ function intersections(a: Shape, b: Shape, r: number) {
   return hits;
 }
 
-export function solve(
+export function solve(a: Box, b: Box, options?: Options) {
+  return trace(a, b, options, false);
+}
+
+// Reject approaching pairs before constructing a bridge they cannot yet use.
+export function trace(
   first: Box,
   second: Box,
   { distance = 42, tension = 0.6 }: Options = {},
+  approaching: boolean,
 ) {
   if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(tension))
     throw RangeError("Expected positive distance and finite tension");
@@ -257,7 +275,7 @@ export function solve(
     curves: [] as Curve[],
     joined: false,
   });
-  if (g >= distance) return separate();
+  if (g >= (approaching ? distance * 0.75 : distance)) return separate();
   if (g <= 0) {
     if (contains(a, b))
       return { path: single(a), gap: g, curves, joined: true };
@@ -419,8 +437,18 @@ export function solve(
 // Only the detachment sites deform. Both HTML hit targets stay still.
 export function recoil(first: Box, second: Box, amount: number) {
   if (!Number.isFinite(amount)) throw RangeError("Expected finite recoil");
-  const a = shape(first),
-    b = shape(second);
+  return recoilFrom(first, second, amount, first, second);
+}
+// Keep the tear sites in local coordinates as the two controls move apart.
+export function recoilFrom(
+  first: Box,
+  second: Box,
+  amount: number,
+  startA: Box,
+  startB: Box,
+) {
+  const a = shape(startA),
+    b = shape(startB);
   const dx = max(0, b.l - a.u) - max(0, a.l - b.u),
     dy = max(0, b.t - a.b) - max(0, a.t - b.b),
     len = hypot(dx, dy);
@@ -432,7 +460,7 @@ export function recoil(first: Box, second: Box, amount: number) {
   };
   function deform(box: Box, s: Shape, sign: number) {
     const radius = min(s.r * 0.7, 16);
-    if (radius < 0.01) return single(s);
+    if (radius < 0.01) return rounded(box);
     const h = min(amount, radius * 0.65, (len - a.r - b.r) * 0.45);
     const p = move(
       origin,
@@ -442,8 +470,8 @@ export function recoil(first: Box, second: Box, amount: number) {
     return connect(
       box,
       {
-        x: p.x - radius,
-        y: p.y - radius,
+        x: p.x - radius + (box.x - s.x),
+        y: p.y - radius + (box.y - s.y),
         width: 2 * radius,
         height: 2 * radius,
         radius,

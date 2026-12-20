@@ -1,4 +1,5 @@
-﻿import {
+import { liquidPair } from "../src/liquid.ts";
+import {
   recoil,
   pair,
   scheduler,
@@ -42,6 +43,7 @@ let w,
   physics = crisp,
   inspect = false,
   link,
+  metal,
   drag,
   elapsed,
   animating,
@@ -103,10 +105,17 @@ group("#modes", (i) => {
   mode = i;
   paintMode();
 });
+function resetMotion() {
+  link = pair();
+  metal = liquidPair();
+  kick = state(0);
+}
 group("#physics", (i) => {
   physics = i ? mercury : crisp;
+  resetMotion();
   loop.wake();
 });
+if (location.hash === "#mercury") $("#physics button:last-child").click();
 $("#inspect").onclick = (e) => {
   inspect = !inspect;
   e.currentTarget.setAttribute("aria-pressed", inspect);
@@ -120,7 +129,7 @@ $("#theme").onclick = (e) => {
 };
 reach.oninput = () => {
   $("output").value = reach.value + " px";
-  link = pair();
+  resetMotion();
   loop.wake();
 };
 $("#reset").onclick = () => {
@@ -233,8 +242,7 @@ function mount() {
   drag = null;
   animating = false;
   open = false;
-  link = pair();
-  kick = state(0);
+  resetMotion();
   progress = state(0);
   previous = "";
   tab = 0;
@@ -456,18 +464,25 @@ function draw(dt) {
     distance: +reach.value,
     tension: physics === crisp ? 0.57 : 0.84,
   };
-  let z = link(a, b, options);
+  const liquid = physics === mercury && (index === 0 || index === 3);
+  let z = liquid
+    ? metal(a, b, dt, { ...options, reducedMotion: reduce.matches })
+    : link(a, b, options);
   if ((index === 1 && !open && !active) || (index === 2 && !active))
     z = { ...z, path: rounded(a), curves: [] };
-  if (z.snapped && !reduce.matches && (index === 0 || index === 3)) {
-    kick = state(min(9, options.distance * 0.24));
-    kick.velocity = -35;
-  }
-  if (z.joined) kick = state(0);
-  if (kick.value > 0 && update(kick, 0, dt)) {
-    active = true;
-    if (!z.joined) {
-      z.path = recoil(a, b, kick.value);
+  if (liquid) {
+    active ||= z.active;
+  } else {
+    if (z.snapped && !reduce.matches && (index === 0 || index === 3)) {
+      kick = state(min(9, options.distance * 0.24));
+      kick.velocity = -35;
+    }
+    if (z.joined) kick = state(0);
+    if (kick.value > 0 && update(kick, 0, dt)) {
+      active = true;
+      if (!z.joined) {
+        z.path = recoil(a, b, kick.value);
+      }
     }
   }
   if (previous !== z.path) {
@@ -494,9 +509,7 @@ function draw(dt) {
       ? "Closed"
       : index === 2 && !active
         ? "Selected"
-        : z.joined
-          ? "Joined"
-          : "Separate";
+        : (z.phase ?? (z.joined ? "Joined" : "Separate"));
   if (inspect) {
     const [c, , d] = z.curves;
     text =

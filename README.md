@@ -11,7 +11,7 @@ Oozly is an experiment in smooth liquid UI on mobile. It calculates the join bet
 
 Watch the outline where the button pulls away. Both versions use the same path at every step. The [preview generator](docs/artwork.mjs) samples Oozly’s geometry and recoil, then interpolates between poses.
 
-The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.84 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
+The TypeScript core has no runtime dependencies. A minified build including springs and scheduling measures **4.85 kB gzipped**. Bundling all core exports and the optional Mercury module together measures **5.42 kB gzipped**. React is optional. Oozly is experimental and has no npm release yet.
 
 ## Performance
 
@@ -98,6 +98,14 @@ path.setAttribute('d', connect(bar, button, { distance: 42, tension: 0.6 }))
 - For movement, `step(state, target, seconds, spring)` updates a mutable object with `value` and `velocity`. It returns whether the spring is moving. A `scheduler(draw)` starts with `wake()` and keeps requesting frames while draw returns true. Call `stop()` on teardown.
 - In React, import `OozlyPath` from `./dist/react/index.js` and place it inside an SVG. Supply `first`, `second`, optional `options` and ordinary SVG path props.
 - With existing HTML, import `bind` from `./dist/dom.js` and call `bind(path, firstElement, secondElement, { radii: [32, 32] })`. Use a borderless, unscaled SVG without a viewBox or intermediate transforms. It observes resize, page scroll and scrolls inside containers that hold the targets or the SVG. For motion driven by a separate scrolling panel, call `refresh()` when that panel scrolls. Active bindings share one animation callback and read all positions before writing any paths. When everything scrolls together, the adapter reuses the previous geometry. Call `refresh()` after a position change or bracket a CSS animation with `track(true)` and `track(false)`. Call `destroy()` when removing the elements.
+
+## Mercury motion
+
+Try [Mercury in the lab](http://127.0.0.1:5174/#mercury). On Split bar or Cards, pull slowly until the neck starts to thin. Hold still to let it break, or reverse the pull to let it recover. The two edges recoil where the bridge broke. Crisp remains the default.
+
+For this behavior, create one `liquidPair()` per pair from `./dist/liquid.js`. Call it with `(a, b, elapsedSeconds, options)` on each movement. Start with zero elapsed time. Keep requesting frames while the result's `active` flag is true, even if the pointer stops. Use `path` for the outline and `snapped` for a one-frame break signal.
+
+Here `distance` sets where thinning starts. A fast pull breaks the bridge by 1.55 times that distance. It can rejoin below 75%. Pass `reducedMotion: true` for immediate transitions. The timings are tuned for controls and the [physics notes](NOTES.md#mercury-motion) explain their limits. The lab benchmarks still measure their original renderers.
 
 ## Repeated circles
 
