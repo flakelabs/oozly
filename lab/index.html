@@ -12,6 +12,14 @@
     name="description"
     content="Drag, split and reconnect live HTML controls with SVG. Explore the source and benchmark Oozly on your own device."
   />
+  <script>
+    try {
+      document.documentElement.classList.toggle(
+        "dark",
+        localStorage.getItem("oozly-theme") === "dark",
+      );
+    } catch {}
+  </script>
   <link rel="stylesheet" href="style.css" />
   <body>
     <main id="lab">
@@ -28,7 +36,7 @@
           <a href="#interactions">Examples</a><a href="#start">Docs</a
           ><a href="https://github.com/flakelabs/oozly">GitHub ↗</a>
         </div>
-        <button id="bench" data-icon="wave">Benchmarks</button>
+        <button id="bench" data-icon="wave">Speed test</button>
         <button
           id="theme"
           aria-label="Dark theme"
@@ -38,20 +46,17 @@
       </header>
       <section class="intro">
         <div>
-          <div class="eyebrow">
-            <i></i> OOZLY &nbsp; / &nbsp; 0.1.0 &nbsp; · &nbsp; EXPERIMENTAL
-          </div>
           <h2>Liquid interfaces<span>.</span></h2>
         </div>
         <p>
-          Pull real HTML controls apart and watch them flow back together. One
-          SVG outline, no blur or WebGL.
+          Oozly lets buttons and menus stretch apart and flow back together.
+          Pick an example and try it yourself.
         </p>
       </section>
       <div id="workbench">
         <div class="specbar">
-          <nav aria-label="Specimens">
-            <button data-icon="split" aria-pressed="true">Split bar</button>
+          <nav aria-label="Examples">
+            <button data-icon="split" aria-pressed="true">Toolbar</button>
             <button data-icon="menu">Menu</button>
             <button data-icon="tabs">Tabs</button>
             <button data-icon="cards">Cards</button>
@@ -60,15 +65,15 @@
         </div>
         <div class="console">
           <div class="sample">
-            <section id="stage" aria-label="Interactive specimen">
+            <section id="stage" aria-label="Interactive example">
               <div class="readout">
-                <span id="number">01</span><span id="name">Split bar</span>
+                <span id="number">01</span><span id="name">Toolbar</span>
               </div>
               <button
                 id="reset"
                 data-icon="reset"
-                aria-label="Reset specimen"
-                title="Reset specimen"
+                aria-label="Reset example"
+                title="Reset example"
               ></button>
               <div id="plane">
                 <svg
@@ -96,42 +101,42 @@
             </section>
             <div id="tips">
               <span id="instruction"></span
-              ><button id="play" data-icon="play">Replay</button>
+              ><button id="play" data-icon="play">Play demo</button>
             </div>
           </div>
-          <section class="panel" aria-label="Rendering controls">
+          <section class="panel" aria-label="Try different looks">
             <div>
-              <h2>Surface</h2>
+              <h2>Style</h2>
               <div id="modes" class="seg">
                 <button aria-pressed="true">Solid</button
-                ><button>Hairline</button><button>Cutout</button>
+                ><button>Outline</button><button>Stripes</button>
               </div>
             </div>
             <div>
               <h2>Motion</h2>
               <div id="physics" class="seg">
-                <button aria-pressed="true">Crisp</button
-                ><button>Mercury</button>
+                <button aria-pressed="true">Snappy</button
+                ><button>Fluid</button>
               </div>
             </div>
             <div class="range">
               <h2>
-                <label for="reach">Reach</label
+                <label for="reach">Stretch distance</label
                 ><output for="reach">42 px</output>
               </h2>
               <input id="reach" min="8" max="48" value="42" type="range" />
             </div>
             <div>
-              <h2>Geometry</h2>
+              <h2>Behind the scenes</h2>
               <button id="inspect" aria-pressed="false" data-icon="nodes">
-                Inspect<span></span>
+                Show the outline points<span></span>
               </button>
             </div>
             <details id="tuning">
               <summary>Fine-tune motion</summary>
               <p>
-                Adhesion sets how close the split bar or cards must come to
-                rejoin. Recoil sets how far their edges spring back.
+                Adhesion controls when the pieces join again. Recoil sets how
+                far they bounce. Increase damping to settle them sooner.
               </p>
               <label
                 >Adhesion
@@ -236,11 +241,10 @@
         </div>
       </section>
       <section id="performance">
-        <div class="eyebrow">DEVICE TESTS &nbsp; / &nbsp; 05</div>
         <h2>How smooth is it?</h2>
         <p>
-          Run the same work with different renderers. Compare slow frames,
-          JavaScript time and the longest pause.
+          Try each test on your device to see where the animation slows down and
+          how long the pauses last.
         </p>
         <div class="routes">
           <a href="#app"
@@ -254,7 +258,7 @@
             ><span>Move 10 to 900 pairs</span><b>↗</b></a
           ><a href="#idle"
             ><small>04</small><strong>Idle</strong
-            ><span>Check for callbacks at rest</span><b>↗</b></a
+            ><span>Check for work when nothing moves</span><b>↗</b></a
           ><a href="#sustained"
             ><small>05</small><strong>Sustained load</strong
             ><span>Move a grid for 30 seconds per renderer</span><b>↗</b></a

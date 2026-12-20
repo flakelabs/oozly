@@ -117,6 +117,7 @@ function resetMotion() {
 group("#physics", (i) => {
   physics = i ? mercury : crisp;
   resetMotion();
+  if (!reduce.matches && stage.isConnected && scene) $("#play").click();
   loop.wake();
 });
 if (location.hash === "#mercury") $("#physics button:last-child").click();
@@ -126,10 +127,18 @@ $("#inspect").onclick = (e) => {
   stage.classList.toggle("inspect", inspect);
   loop.wake();
 };
-$("#theme").onclick = (e) => {
+function syncTheme() {
+  const dark = document.documentElement.classList.contains("dark");
+  $("#theme").setAttribute("aria-pressed", dark);
+  $("#theme").innerHTML = icon(dark ? "sun" : "moon");
+}
+syncTheme();
+$("#theme").onclick = () => {
   const dark = document.documentElement.classList.toggle("dark");
-  e.currentTarget.setAttribute("aria-pressed", dark);
-  e.currentTarget.innerHTML = icon(dark ? "sun" : "moon");
+  syncTheme();
+  try {
+    localStorage.setItem("oozly-theme", dark ? "dark" : "light");
+  } catch {}
 };
 for (const field of [adhesion, rebound, damping]) {
   const label = document.createElement("output");
@@ -276,10 +285,10 @@ function mount() {
   $("#name").textContent = all("nav button")[index].textContent;
   $("#number").textContent = "0" + (index + 1);
   $("#instruction").textContent = [
-    "Drag the orange button away, then bring it back. Arrow keys move it too.",
+    "Tap + to split or join. You can also drag it or use the arrow keys.",
     "Open the menu and choose a sort order.",
     "Change the view to stretch the indicator.",
-    "Drag the right card or move it with the arrow keys. Try Hairline.",
+    "Drag the distance card or move it with the arrow keys.",
   ][index];
   const scale = min(1, (w - 24) / 446);
   if (index === 0) {

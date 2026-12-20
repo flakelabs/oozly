@@ -22,6 +22,13 @@ for (const engine of [chromium, webkit]) {
       Object.defineProperty(navigator, "clipboard", { value: undefined });
     });
     const loc = (s) => p.locator(s);
+    await loc("#theme").tap();
+    await p.reload();
+    assert.equal(await loc("#theme").getAttribute("aria-pressed"), "true");
+    await loc("#theme").tap();
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", { value: undefined }),
+    );
     await loc("#tuning summary").tap();
     await loc("#adhesion").press("ArrowRight");
     assert.equal(await loc("#adhesion + output").innerText(), "76%");
